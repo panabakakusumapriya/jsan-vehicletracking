@@ -252,6 +252,7 @@ export function CoverageMap({
   colorRoadsByDriver = false,
   colorRoadsByFc = false,
   colorDrivenByFc = false,
+  fcFilter,
   assignedKey,
   showTracks = false,
   tracksFrom,
@@ -359,6 +360,13 @@ export function CoverageMap({
    * on, the roads still to drive fade so the driven ones stand out.
    */
   colorDrivenByFc?: boolean;
+  /**
+   * Only DRIVEN roads of these functional classes are drawn (and counted in the key); roads still
+   * to drive are not filtered. Empty or absent = every class, including driven roads with no class.
+   * Asked for 2026-12-01 with "Colour driven roads by FC": QLD only has FC5 to drive, so the
+   * office wants to see the driven FC5 alone.
+   */
+  fcFilter?: number[];
   /** Changes when assignments or coverage move, so the layer refetches rather than going stale. */
   assignedKey?: string;
   /** Draw the fleet's snapped routes for the project over the network. */
@@ -847,9 +855,11 @@ export function CoverageMap({
    * off paints its POLYGON green, never its undriven roads blue. A driven road takes its driver's
    * colour when tinting is on, and fades when the page is focused on other drivers.
    */
+  const fcFilterKey = (fcFilter || []).join(',');
   const roadPaint = useMemo(() => {
     if (roadScope === 'off') return [];
     const drivers = roadState?.drivers || [];
+    const fcOnly = fcFilterKey ? new Set(fcFilterKey.split(',').map(Number)) : null;
     return nets.map((net) => {
       const per = roadState?.coveredBy.get(net.versionId);
       // Coloured by delivery: its roads still to drive take the delivery's colour; driven stays blue.
@@ -874,6 +884,7 @@ export function CoverageMap({
         const covered = d >= 0;
         const visible = roadScope === 'all' || (roadScope === 'assigned' ? (f & 3) !== 0 : covered);
         if (!visible) continue;
+        if (fcOnly && covered && !fcOnly.has(net.fc[i])) continue;
         shown += 1;
         if (covered) driven += 1;
         const fc = net.fc[i];
@@ -901,7 +912,7 @@ export function CoverageMap({
       }
       return { net, bucketOf, colorOf, shown, driven };
     });
-  }, [nets, roadState, roadScope, colorRoadsByDriver, colorRoadsByFc, colorDrivenByFc, driverColorById, driverSet, holdersByCode, mode, deliveryColors]);
+  }, [nets, roadState, roadScope, colorRoadsByDriver, colorRoadsByFc, colorDrivenByFc, fcFilterKey, driverColorById, driverSet, holdersByCode, mode, deliveryColors]);
 
   /**
    * The roads, as map tiles (lib/roadTiles): deck.gl asks for the tiles in view at the level the
@@ -1447,6 +1458,8 @@ export function CoverageMap({
 
   const roadsShown = roadPaint.reduce((n, r) => n + r.shown, 0);
   const roadsDriven = roadPaint.reduce((n, r) => n + r.driven, 0);
+  /** " · FC5 only" while the class filter is on, so a thinner map never reads as missing roads. */
+  const fcOnlyLabel = fcFilterKey ? ` · driven: ${fcFilterKey.split(',').map((f) => `FC${f}`).join(' + ')} only` : '';
   const linksHint = !versionId
     ? 'Road links appear once the import is committed'
     : roadScope === 'off'
@@ -1462,9 +1475,11 @@ export function CoverageMap({
             : roadsShown
             ? `${roadsShown.toLocaleString()} ${
                 roadScope === 'covered' ? 'driven roads' : roadScope === 'assigned' ? 'roads in assigned areas' : 'roads'
-              }${roadScope === 'covered' ? '' : ` · ${roadsDriven.toLocaleString()} driven`}`
+              }${roadScope === 'covered' ? '' : ` · ${roadsDriven.toLocaleString()} driven`}${fcOnlyLabel}`
             : nets.length
-              ? roadScope === 'assigned' ? 'No area is out with a driver' : 'Nothing driven yet'
+              ? fcFilterKey
+                ? `No driven road of this class here${fcOnlyLabel}`
+                : roadScope === 'assigned' ? 'No area is out with a driver' : 'Nothing driven yet'
               : '';
   // The one figure the folded key keeps: how much of the drawn road is done.
   const drivenPct = roadsShown && roadScope !== 'covered' ? Math.round((roadsDriven / roadsShown) * 100) : null;

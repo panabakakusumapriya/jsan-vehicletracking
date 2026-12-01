@@ -593,6 +593,34 @@ function ProgressTab({
   const [colorRoadsByFc, setColorRoadsByFc] = useState(false);
   /** Driven roads in their functional-class colour, FC1 to FC5: the customer's driven-data view. */
   const [colorDrivenByFc, setColorDrivenByFc] = useState(false);
+  /**
+   * Road classes the map draws; empty = all. Remembered per browser: a QLD team that only drives
+   * FC5 picks it once. The map's key says "FC5 only" while it is on.
+   */
+  const [fcFilter, setFcFilterState] = useState<number[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('cov-fc-filter') || '[]');
+      return Array.isArray(saved) ? saved.filter((f) => [1, 2, 3, 4, 5].includes(f)) : [];
+    } catch {
+      return [];
+    }
+  });
+  const setFcFilter = (next: number[]) => {
+    const clean = [...new Set(next)].sort();
+    const value = clean.length === 5 ? [] : clean;
+    setFcFilterState(value);
+    try {
+      localStorage.setItem('cov-fc-filter', JSON.stringify(value));
+    } catch {
+      /* private window: the filter still works, it just is not remembered */
+    }
+  };
+  /** From "all", a class click shows that class alone; after that each click adds or removes one. */
+  const toggleFc = (fc: number) => {
+    if (!activeFc.length) setFcFilter([fc]);
+    else if (activeFc.includes(fc)) setFcFilter(activeFc.filter((f) => f !== fc));
+    else setFcFilter([...activeFc, fc]);
+  };
   /** The KML download under way (class key, and how far it has got), and the last one's error. */
   const [fcDownload, setFcDownload] = useState<{ key: string; text: string } | null>(null);
   const [fcDownloadError, setFcDownloadError] = useState<string | null>(null);
@@ -1276,6 +1304,11 @@ function ProgressTab({
       /* private window: the switch still works, it just is not remembered */
     }
   };
+  /**
+   * What the map draws. "Colour driven roads by FC" works with every road layer off too: then the
+   * map draws the driven roads alone, in their class colours, and the uploaded network stays off.
+   */
+  const mapRoadScope = roadScope === 'off' && colorDrivenByFc ? 'covered' : roadScope;
   /** The road layers are one choice shown as switches: turning one on turns the others off. */
   const roadSwitch = (scope: 'assigned' | 'covered' | 'all') => (on: boolean) =>
     setRoadScope(on ? scope : roadScope === scope ? 'off' : roadScope);
@@ -1293,7 +1326,7 @@ function ProgressTab({
 
   /** Drawn layers, counted for the badge on the Layers button so a closed panel still says so. */
   const layersOn =
-    Number(showAreasLayer) + Number(roadScope !== 'off') + Number(showTracks) + Number(showPositions) + Number(markersOn);
+    Number(showAreasLayer) + Number(mapRoadScope !== 'off') + Number(showTracks) + Number(showPositions) + Number(markersOn);
 
   /**
    * Denominators come from the SUMMARY, which is project-wide. `version` is only the newest
@@ -1307,6 +1340,13 @@ function ProgressTab({
     () => (summary?.combined?.byFuncClass || []).filter((r) => r.targetLinks > 0 || r.coveredLinks > 0),
     [summary],
   );
+  /** The classes the deliveries in view actually have, for the map's class filter. */
+  const fcClassesHere = useMemo(
+    () => drivenByClass.map((r) => r.funcClass).filter((f): f is number => typeof f === 'number' && f >= 1 && f <= 5),
+    [drivenByClass],
+  );
+  /** The remembered filter, less any class this project does not have (else the map would go blank). */
+  const activeFc = useMemo(() => fcFilter.filter((f) => fcClassesHere.includes(f)), [fcFilter, fcClassesHere]);
   /** One class's driven roads as a KML ('1'..'5', 'none'), or every class as a zip of KMLs ('all'). */
   const downloadDriven = async (key: string) => {
     setFcDownloadError(null);
@@ -2002,19 +2042,50 @@ function ProgressTab({
                     </span>
                   </div>
                 )}
-                {roadScope !== 'off' && (
-                  <LayerRow
-                    on={colorDrivenByFc}
-                    onChange={(on) => {
-                      setColorDrivenByFc(on);
-                      if (on) setColorRoadsByDriver(false);
-                    }}
-                    label="Colour driven roads by FC"
-                    explain={layersExplain}
-                    hint="Driven roads in the colour of their road class, with the km driven in each:"
-                  />
+                {/* Always offered: with every road layer off it draws the driven roads alone. */}
+                <LayerRow
+                  on={colorDrivenByFc}
+                  onChange={(on) => {
+                    setColorDrivenByFc(on);
+                    if (on) setColorRoadsByDriver(false);
+                  }}
+                  label="Colour driven roads by FC"
+                  explain={layersExplain}
+                  hint="Driven roads in the colour of their road class, with the km driven in each. Works with the road layers off too: then only driven roads are drawn."
+                />
+                {colorDrivenByFc && fcClassesHere.length > 0 && (
+                  <div className="cov-layer-sub">
+                    <div className="cov-presets cov-fc-chips" role="group" aria-label="Driven road class">
+                      <button
+                        type="button"
+                        className={activeFc.length === 0 ? 'on' : ''}
+                        onClick={() => setFcFilter([])}
+                        title="Driven roads of every class"
+                      >
+                        All
+                      </button>
+                      {fcClassesHere.map((fc) => (
+                        <button
+                          key={fc}
+                          type="button"
+                          className={activeFc.includes(fc) ? 'on' : ''}
+                          onClick={() => toggleFc(fc)}
+                          title={`FC${fc}: ${FC_KEY.find(([f]) => f === fc)?.[1] || ''}`}
+                        >
+                          <i style={{ background: `rgb(${fcColor(fc).join(',')})` }} />
+                          FC{fc}
+                        </button>
+                      ))}
+                    </div>
+                    {layersExplain && (
+                      <small className="cov-fc-chips-note">
+                        Shows only the driven roads of the classes picked. Roads still to drive are not
+                        filtered. Driven tracks are trip routes and are not split by class.
+                      </small>
+                    )}
+                  </div>
                 )}
-                {roadScope !== 'off' && colorDrivenByFc && (
+                {colorDrivenByFc && (
                   <div className="cov-status-key roads" ref={revealFcKey}>
                     {FC_KEY.map(([fc, what]) => {
                       const row = drivenByClass.find((r) => r.funcClass === fc);
@@ -2153,7 +2224,7 @@ function ProgressTab({
           driverNamesByArea={driverViz.namesByArea}
           showAreas={showAreasLayer}
           showCompleted={showCompletedAreas}
-          roadScope={roadScope}
+          roadScope={mapRoadScope}
           // Refetch outlines and roads only when THEY change (a sign-off, a clear, a split). Who
           // holds what is passed live instead, so an assignment does not re-download the region.
           assignedKey={`${reloadKey}:${statusKey}`}
@@ -2171,6 +2242,7 @@ function ProgressTab({
           colorRoadsByDriver={colorRoadsByDriver}
           colorRoadsByFc={colorRoadsByFc}
           colorDrivenByFc={colorDrivenByFc}
+          fcFilter={colorDrivenByFc ? activeFc : []}
           driverColorById={driverViz.byDriver}
           driverFilter={driverFilter}
           highlightAreaIds={highlightAreaIds}
