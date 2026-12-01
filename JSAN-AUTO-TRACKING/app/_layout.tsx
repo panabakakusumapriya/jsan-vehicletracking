@@ -186,7 +186,7 @@ function MandatoryUpdateScreen({
         </TouchableOpacity>
       ) : (
         <View style={s.btnDisabled}>
-          <Text style={s.btnDisabledText}>Download link coming soon — contact your manager</Text>
+          <Text style={s.btnDisabledText}>Download link coming soon. Contact your manager</Text>
         </View>
       )}
       <TouchableOpacity
@@ -225,7 +225,7 @@ const PERM_ROWS: PermRow[] = [
   {
     key: 'backgroundLocation',
     label: 'Background Location',
-    description: '"Allow all the time" — tracks routes when the app is closed or screen is off.',
+    description: '"Allow all the time": tracks routes when the app is closed or screen is off.',
     critical: true,
   },
   {
@@ -251,7 +251,7 @@ const PERM_ROWS: PermRow[] = [
   {
     key: 'locationServices',
     label: 'Location (GPS) On',
-    description: 'The device-wide location switch — everything above is moot with it off.',
+    description: 'The device-wide location switch: everything above is moot with it off.',
     critical: true,
   },
 ];
@@ -279,7 +279,7 @@ function statusLabel(s: string) {
 }
 function statusIcon(s: string) {
   if (s === 'granted') return '✓';
-  if (s === 'unavailable') return '—';
+  if (s === 'unavailable') return '-';
   return '✕';
 }
 
@@ -322,7 +322,7 @@ function PermissionHealthScreen({
           </View>
           <Text style={ph.title}>App Health Check</Text>
           <Text style={ph.subtitle}>
-            These permissions keep background tracking reliable — especially on Xiaomi, Samsung, and Huawei devices.
+            These permissions keep background tracking reliable, especially on Xiaomi, Samsung, and Huawei devices.
           </Text>
         </View>
 

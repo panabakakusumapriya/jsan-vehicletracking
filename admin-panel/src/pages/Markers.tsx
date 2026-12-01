@@ -80,7 +80,7 @@ export function Markers() {
           onChange={(e) => setFormName(e.target.value)} placeholder="e.g. Closed road" autoFocus />
       </label>
       <label style={{ fontSize: 13 }}>
-        Reasons covered (comma separated — drivers see these under the name)
+        Reasons covered (comma separated, drivers see these under the name)
         <textarea style={{ ...inputStyle, marginTop: 4, minHeight: 64, resize: 'vertical' }} value={formDesc}
           onChange={(e) => setFormDesc(e.target.value)}
           placeholder="e.g. Tunnel, Traffic Accident, Stopped by Police" />
@@ -118,7 +118,7 @@ export function Markers() {
         <div>
           <h1 className="page-title"><PageIcon name="pin" />Marker Categories</h1>
           <p style={{ margin: '4px 0 0', color: 'var(--muted)', fontSize: 13 }}>
-            What drivers can flag from the field. The colour is the flag group — red for stops
+            What drivers can flag from the field. The colour is the flag group: red for stops
             and incidents, yellow for restricted ground, blue for impassable road. Dropped
             markers are reviewed on each trip's own map, with a direct Google Maps link.
           </p>
@@ -129,7 +129,7 @@ export function Markers() {
       <div className="stat-row">
         <div className="stat"><div className="v">{cats.length}</div><div className="k">Categories</div></div>
         <div className="stat"><div className="v">{activeCats}</div><div className="k">Active</div></div>
-        <div className="stat"><div className="v">{markerCount ?? '—'}</div><div className="k">Markers (last 90 d)</div></div>
+        <div className="stat"><div className="v">{markerCount ?? '-'}</div><div className="k">Markers (last 90 d)</div></div>
       </div>
 
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
@@ -161,7 +161,7 @@ export function Markers() {
                   <code style={{ fontSize: 12, color: 'var(--muted)', marginLeft: 8 }}>{c.color}</code>
                 </td>
                 <td>{c.name}</td>
-                <td style={{ color: 'var(--muted)', fontSize: 12.5 }}>{c.description ?? '—'}</td>
+                <td style={{ color: 'var(--muted)', fontSize: 12.5 }}>{c.description ?? '-'}</td>
                 <td>{c.active ? 'Active' : 'Inactive'}</td>
                 <td>
                   <button className="btn" style={{ marginRight: 6 }} onClick={() => openEdit(c)}>Edit</button>
@@ -171,7 +171,7 @@ export function Markers() {
             ))}
             {cats.length === 0 && (
               <tr><td colSpan={5} style={{ textAlign: 'center', color: 'var(--muted)', padding: 24 }}>
-                No categories yet — add the first one.
+                No categories yet. Add the first one.
               </td></tr>
             )}
           </tbody>

@@ -744,7 +744,7 @@ exports.ukm = asyncHandler(async (req, res) => {
  */
 exports.ukmRebuild = asyncHandler(async (req, res) => {
   if (!env.GLOBAL_UKM_ENABLED) {
-    return res.status(409).json({ error: 'GLOBAL_UKM_ENABLED is false — nothing to rebuild' });
+    return res.status(409).json({ error: 'GLOBAL_UKM_ENABLED is false: nothing to rebuild' });
   }
   const scopeId = req.body?.scopeId || req.query?.scopeId || env.UKM_DEFAULT_COVERAGE_SCOPE;
   const cycleId = req.body?.cycleId || req.query?.cycleId || '';

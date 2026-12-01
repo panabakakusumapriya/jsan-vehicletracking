@@ -42,7 +42,7 @@ async function clearAreaCoverage({ versionId, areaId, userId = null, userName = 
     areaCode: area.areaCode,
     status: 'completed',
   });
-  if (signedOff) throw refuse(`${area.name} is marked completed — reopen it before clearing its driven data`);
+  if (signedOff) throw refuse(`${area.name} is marked completed. Reopen it before clearing its driven data`);
 
   // The same area in the project's other deliveries is the same ground.
   const copies = await WorkArea.find({ projectId: area.projectId, areaCode: area.areaCode })

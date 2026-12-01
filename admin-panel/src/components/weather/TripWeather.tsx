@@ -91,16 +91,16 @@ export function WeatherNowChip({ sample }: { sample: TripRouteWeatherSample | nu
     }}>
       <WeatherIcon icon={sample.icon} size={30} title={sample.description} />
       <span>
-        <b style={{ fontSize: 13 }}>{sample.tempC ?? '—'}°C</b>{' '}
+        <b style={{ fontSize: 13 }}>{sample.tempC ?? '-'}°C</b>{' '}
         <span style={{ color: 'var(--text-2)' }}>{sample.description}</span>
         <div style={{ fontSize: 11, color: 'var(--muted)' }}>
           {new Date(sample.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · km {sample.kmFromStart}
         </div>
       </span>
       <Fact label="Rain" value={`${sample.precipMm ?? 0} mm/h`} warn={(sample.precipMm ?? 0) >= 2} />
-      <Fact label="Wind" value={`${compass(sample.windDirDeg)} ${sample.windKmh ?? '—'}${sample.gustKmh ? `/${sample.gustKmh}` : ''} km/h`}
+      <Fact label="Wind" value={`${compass(sample.windDirDeg)} ${sample.windKmh ?? '-'}${sample.gustKmh ? `/${sample.gustKmh}` : ''} km/h`}
         warn={(sample.gustKmh ?? 0) >= 40} />
-      <Fact label="Visibility" value={sample.visibilityKm == null ? '—' : `${sample.visibilityKm} km`} warn={(sample.visibilityKm ?? 99) < 4} />
+      <Fact label="Visibility" value={sample.visibilityKm == null ? '-' : `${sample.visibilityKm} km`} warn={(sample.visibilityKm ?? 99) < 4} />
       <span style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: 0.5, textTransform: 'uppercase', color: '#b45309',
         border: '1px solid #f0b429', background: 'rgba(217,119,6,0.10)', borderRadius: 4, padding: '1px 6px' }}
         title="Modelled from a weather model's hindcast for this place and hour">
@@ -172,7 +172,7 @@ export function TripWeatherStrip({
             key={s.at}
             type="button"
             onClick={() => onSeek?.(Math.max(0, ms(s) - startMs))}
-            title={`${new Date(s.at).toLocaleTimeString()} · km ${s.kmFromStart} · ${s.description ?? ''}${s.reasons?.length ? ` — ${s.reasons.join(', ')}` : ''}`}
+            title={`${new Date(s.at).toLocaleTimeString()} · km ${s.kmFromStart} · ${s.description ?? ''}${s.reasons?.length ? ` · ${s.reasons.join(', ')}` : ''}`}
             style={{
               flex: '0 0 auto', minWidth: 60, textAlign: 'center', padding: '5px 4px 4px', borderRadius: 8,
               cursor: onSeek ? 'pointer' : 'default', font: 'inherit',
@@ -184,11 +184,11 @@ export function TripWeatherStrip({
               {new Date(s.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </div>
             <div style={{ margin: '2px 0' }}><WeatherIcon icon={s.icon} size={24} /></div>
-            <div style={{ fontSize: 12, fontWeight: 800 }}>{s.tempC ?? '—'}°</div>
+            <div style={{ fontSize: 12, fontWeight: 800 }}>{s.tempC ?? '-'}°</div>
             <div style={{ fontSize: 9.5, color: (s.precipMm ?? 0) > 0 ? '#2563eb' : 'var(--muted)', fontWeight: 700 }}>
               {(s.precipMm ?? 0) > 0 ? `${s.precipMm} mm` : 'dry'}
             </div>
-            <div style={{ fontSize: 9.5, color: 'var(--muted)' }}>{s.windKmh ?? '—'} km/h</div>
+            <div style={{ fontSize: 9.5, color: 'var(--muted)' }}>{s.windKmh ?? '-'} km/h</div>
             <div style={{ fontSize: 9, color: 'var(--muted)' }}>km {s.kmFromStart}</div>
           </button>
         ))}

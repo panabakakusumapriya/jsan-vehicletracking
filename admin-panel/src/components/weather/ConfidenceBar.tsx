@@ -17,7 +17,7 @@ export function ConfidenceBar({
   const level = confidenceLevel(score);
   const color = CONFIDENCE_HEX[level];
   const why = reasons?.length ? reasons.join(' · ') : '';
-  const tip = `${CONFIDENCE_LABEL[level]} (${score}%) — how closely three independent weather models agree on this day${why ? `: ${why}` : ''}`;
+  const tip = `${CONFIDENCE_LABEL[level]} (${score}%): how closely three independent weather models agree on this day${why ? `: ${why}` : ''}`;
   return (
     <div title={tip} style={{ minWidth: compact ? 0 : 150 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 6, fontSize: compact ? 9.5 : 10.5, fontWeight: 700 }}>

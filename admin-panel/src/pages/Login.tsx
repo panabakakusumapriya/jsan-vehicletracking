@@ -111,10 +111,10 @@ function LaunchPanel({ name, onDone }: { name: string; onDone: () => void }) {
       </div>
       <div className="launch-note">
         {paused
-          ? 'Paused — move the pointer away to continue'
+          ? 'Paused. Move the pointer away to continue'
           : pct < 100
           ? `${pct < 60 ? 'Getting things ready…' : 'Almost ready…'} (${Math.max(1, Math.ceil(((1 - p) * LAUNCH_MS) / 1000))} s)`
-          : 'Ready — opening your workspace'}
+          : 'Ready: opening your workspace'}
       </div>
       <ol className="launch-steps">
         {LAUNCH_STEPS.map((s, i) => {

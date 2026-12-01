@@ -32,11 +32,12 @@ const CELLS = 512;
 const SLICE_MS = 4;
 
 /**
- * Layers a tile is cut into, each drawn at its own width: 1 still to drive, 2 driven, and — with
- * "Colour roads by FC" on — 3 to 7 still to drive by functional class, FC1 to FC5. Width has to be
- * per layer (deck.gl's min/max pixel widths are layer props), so each class is its own bucket.
+ * Layers a tile is cut into, each drawn at its own width: 1 still to drive, 2 driven, 3 to 7 still
+ * to drive by functional class FC1 to FC5 ("Colour roads by FC"), and 8 to 12 driven by class FC1
+ * to FC5 ("Colour driven roads by FC"). Width has to be per layer (deck.gl's min/max pixel widths
+ * are layer props), so each class is its own bucket.
  */
-export const ROAD_BUCKETS = 7;
+export const ROAD_BUCKETS = 12;
 
 export interface RoadPaint {
   net: RoadNet;

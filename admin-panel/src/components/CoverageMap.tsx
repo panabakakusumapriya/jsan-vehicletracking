@@ -70,9 +70,18 @@ const ROAD_STYLE: { width: number; min: number; max: number }[] = [
   { width: 12, min: 4.2, max: 12 }, // FC3
   { width: 10, min: 3.4, max: 10 }, // FC4
   { width: 7, min: 2.4, max: 8 }, // FC5
+  // Driven, by class ("Colour driven roads by FC"): the same weights, so FC1 reads heaviest.
+  { width: 16, min: 6, max: 16 }, // FC1 driven
+  { width: 14, min: 5, max: 14 }, // FC2 driven
+  { width: 12, min: 4.2, max: 12 }, // FC3 driven
+  { width: 10, min: 3.4, max: 10 }, // FC4 driven
+  { width: 7, min: 2.4, max: 8 }, // FC5 driven
 ];
-/** Bottom to top: plain roads to drive, then FC5 up to FC1, driven roads over everything. */
-const ROAD_DRAW_ORDER = [1, 7, 6, 5, 4, 3, 2];
+/**
+ * Bottom to top: plain roads to drive, then FC5 up to FC1 still to drive, then the driven ones by
+ * class (FC5 up to FC1), driven roads without a class over everything.
+ */
+const ROAD_DRAW_ORDER = [1, 7, 6, 5, 4, 3, 12, 11, 10, 9, 8, 2];
 /** Pixel widths of the line in the FC key, FC1..FC5 — the same order of weight as on the map. */
 export const FC_KEY_PX = [0, 6, 5, 4, 3.5, 2.5];
 export const fcColor = (fc: number): [number, number, number] => FC_COLORS[fc] || FC_UNKNOWN;
@@ -242,6 +251,7 @@ export function CoverageMap({
   roadScope = 'assigned',
   colorRoadsByDriver = false,
   colorRoadsByFc = false,
+  colorDrivenByFc = false,
   assignedKey,
   showTracks = false,
   tracksFrom,
@@ -343,6 +353,12 @@ export function CoverageMap({
   colorRoadsByDriver?: boolean;
   /** Draw roads still to drive in the colour of their functional class (FC1 to FC5). */
   colorRoadsByFc?: boolean;
+  /**
+   * Draw DRIVEN roads in the colour of their functional class, instead of blue (the customer's
+   * ask, 2026-11-30: the driven data split FC1 to FC5). Independent of colorRoadsByFc; with both
+   * on, the roads still to drive fade so the driven ones stand out.
+   */
+  colorDrivenByFc?: boolean;
   /** Changes when assignments or coverage move, so the layer refetches rather than going stale. */
   assignedKey?: string;
   /** Draw the fleet's snapped routes for the project over the network. */
@@ -862,14 +878,22 @@ export function CoverageMap({
         if (covered) driven += 1;
         const fc = net.fc[i];
         let c: [number, number, number] = colorRoadsByFc ? fcColor(fc) : todoColor;
-        let a = 225;
-        // 1 = still to drive, 2 = done, 3-7 = still to drive by class: drawn as separate layers
-        // (below) so each can have its own width at every zoom.
+        // Both class colourings on: the same colours mean two things, so what is still to drive
+        // steps back and the driven roads read first.
+        let a = colorRoadsByFc && colorDrivenByFc ? 110 : 225;
+        // 1 = still to drive, 2 = done, 3-7 = still to drive by class, 8-12 = done by class: drawn
+        // as separate layers (below) so each can have its own width at every zoom.
         let bucket = colorRoadsByFc && fc >= 1 && fc <= 5 ? 2 + fc : 1;
         if (covered) {
-          bucket = 2;
+          a = 225;
           const who = d < drivers.length ? drivers[d].driverId : null;
-          c = (colorRoadsByDriver && who && driverColorById?.[who]) || BLUE;
+          if (colorDrivenByFc && fc >= 1 && fc <= 5) {
+            bucket = 7 + fc;
+            c = fcColor(fc);
+          } else {
+            bucket = 2;
+            c = (colorRoadsByDriver && who && driverColorById?.[who]) || BLUE;
+          }
           if (driverSet.size > 0 && !(who && driverSet.has(who))) a = 45;
         }
         bucketOf[i] = bucket;
@@ -877,7 +901,7 @@ export function CoverageMap({
       }
       return { net, bucketOf, colorOf, shown, driven };
     });
-  }, [nets, roadState, roadScope, colorRoadsByDriver, colorRoadsByFc, driverColorById, driverSet, holdersByCode, mode, deliveryColors]);
+  }, [nets, roadState, roadScope, colorRoadsByDriver, colorRoadsByFc, colorDrivenByFc, driverColorById, driverSet, holdersByCode, mode, deliveryColors]);
 
   /**
    * The roads, as map tiles (lib/roadTiles): deck.gl asks for the tiles in view at the level the
@@ -915,7 +939,7 @@ export function CoverageMap({
               const style = ROAD_STYLE[bucket - 1];
               const b = {
                 width: style.width,
-                min: bucket >= 3 ? style.min * fcScale : bucket === 2 && colorRoadsByFc ? 3.4 : style.min,
+                min: bucket >= 3 ? style.min * fcScale : bucket === 2 && (colorRoadsByFc || colorDrivenByFc) ? 3.4 : style.min,
                 max: style.max,
               };
               return (
@@ -970,7 +994,7 @@ export function CoverageMap({
         pickable: true,
       } as never),
     ];
-  }, [roadPaint, colorRoadsByFc]);
+  }, [roadPaint, colorRoadsByFc, colorDrivenByFc]);
 
   const areaBbox = areas?.bbox ? areas.bbox.join(',') : '';
   useEffect(() => {
@@ -1020,7 +1044,7 @@ export function CoverageMap({
     const out: Layer[] = [];
     // With roads coloured by FC, the areas' fill fades: the classes are what is being read, and a
     // strong yellow wash under them (unassigned) swallowed the yellow FC2 and muddied the rest.
-    const fcWash = colorRoadsByFc && roadScope !== 'off' ? 0.35 : 1;
+    const fcWash = (colorRoadsByFc || colorDrivenByFc) && roadScope !== 'off' ? 0.35 : 1;
 
     if (showAreas && drawnAreas?.features.length) {
       (areaLods || [drawnAreas]).forEach((fc, lod, all) => out.push(
@@ -1108,7 +1132,7 @@ export function CoverageMap({
             // deck.gl caches accessor results; without naming every input here a change would not
             // repaint. The selection is NOT one of them: it has its own small layer (below), so a
             // click no longer re-colours every polygon of the region.
-            getFillColor: [mode, driverColorByArea, holdersByCode, roadScope, highlightAreaIds, highlightUnassigned, deliveryColors, colorRoadsByFc],
+            getFillColor: [mode, driverColorByArea, holdersByCode, roadScope, highlightAreaIds, highlightUnassigned, deliveryColors, colorRoadsByFc, colorDrivenByFc],
             getLineColor: [mode, driverColorByArea, holdersByCode, highlightAreaIds, highlightUnassigned, deliveryColors],
             // Width depends on whether an area is assigned, so the holders belong here too --
             // without them, assigning an area would recolour its outline but not thicken it.
@@ -1298,6 +1322,7 @@ export function CoverageMap({
     driverColorById,
     colorRoadsByDriver,
     colorRoadsByFc,
+    colorDrivenByFc,
     driverSet,
     filterKey,
     highlightAreaIds,
@@ -1355,7 +1380,7 @@ export function CoverageMap({
           byOther ? `<div style="opacity:.7">area now with ${escapeHtml(holders.join(', '))}</div>` : ''
         }${signed ? '<div style="opacity:.7">area signed off as completed</div>' : ''}<div style="opacity:.7">${fc ? `FC${fc}` : 'FC ?'}${area ? ` · ${escapeHtml(area.name)}` : ' · outside every area'}</div>${
           ofDelivery ? `<div style="opacity:.7">delivery: ${escapeHtml(ofDelivery)}</div>` : ''
-        }<div style="opacity:.55;font-family:monospace;font-size:11px">${escapeHtml(
+        }<div style="opacity:.55;font-variant-numeric:tabular-nums;font-size:11px">${escapeHtml(
           linkIdAt(net, li)
         )}</div></div>`,
       };
@@ -1425,13 +1450,13 @@ export function CoverageMap({
   const linksHint = !versionId
     ? 'Road links appear once the import is committed'
     : roadScope === 'off'
-      ? 'Roads hidden — switch on a road layer to draw them'
+      ? 'Roads hidden. Switch on a road layer to draw them'
       : netError
-        ? `Roads could not be loaded — ${netError}`
+        ? `Roads could not be loaded: ${netError}`
         : netLoading
           ? `Loading every road at full detail… ${netLoading.mb.toFixed(0)} MB${
               netLoading.total > 1 ? ` · delivery ${netLoading.done + 1} of ${netLoading.total}` : ''
-            } (first time only — kept by the browser after this)`
+            } (first time only, kept by the browser after this)`
           : nets.length && !roadState
             ? `${nets.reduce((n, x) => n + x.linkCount, 0).toLocaleString()} roads drawn · checking which are driven…`
             : roadsShown
@@ -1672,12 +1697,14 @@ export function CoverageMap({
               className="cov-line"
               style={{
                 height: 4,
-                background: colorRoadsByDriver
-                  ? 'linear-gradient(90deg, rgb(225,29,72), rgb(124,58,237), rgb(8,145,178))'
-                  : `rgb(${BLUE.join(',')})`,
+                background: colorDrivenByFc
+                  ? `linear-gradient(90deg, ${[1, 2, 3, 4, 5].map((f) => `rgb(${fcColor(f).join(',')})`).join(', ')})`
+                  : colorRoadsByDriver
+                    ? 'linear-gradient(90deg, rgb(225,29,72), rgb(124,58,237), rgb(8,145,178))'
+                    : `rgb(${BLUE.join(',')})`,
               }}
             />
-            <span>{colorRoadsByDriver ? 'driven (driver’s colour)' : 'driven'}</span>
+            <span>{colorDrivenByFc ? 'driven (road class)' : colorRoadsByDriver ? 'driven (driver’s colour)' : 'driven'}</span>
             <span
               className="cov-line"
               style={{
@@ -1692,8 +1719,9 @@ export function CoverageMap({
             <span>{colorRoadsByFc ? 'to drive (road class)' : mode === 'delivery' ? 'to drive (delivery’s colour)' : 'to drive'}</span>
           </div>
         )}
-        {roadsShown > 0 && !netLoading && !netError && colorRoadsByFc && (
-          // Which colour is which class. Only roads still to drive take it — driven roads stay blue.
+        {roadsShown > 0 && !netLoading && !netError && (colorRoadsByFc || colorDrivenByFc) && (
+          // Which colour is which class: roads still to drive take it with "Colour roads by FC",
+          // driven roads with "Colour driven roads by FC".
           <div className="cov-legend-row" style={{ flexWrap: 'wrap', gap: '4px 10px' }}>
             {[1, 2, 3, 4, 5].map((f) => (
               <span key={f} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -1719,7 +1747,7 @@ export function CoverageMap({
         {onToggleSelect && <div className="cov-legend-note">Click an area to select · Ctrl-click (or Shift-click) to add more, then “Assign drivers…”</div>}
         {areas && areas.approximated > 0 && (
           <div className="cov-legend-note" style={{ color: 'var(--amber)' }}>
-            {areas.approximated} area(s) drawn as bounding boxes — re-import to store real outlines
+            {areas.approximated} area(s) drawn as bounding boxes. Re-import to store real outlines
           </div>
         )}
         </>

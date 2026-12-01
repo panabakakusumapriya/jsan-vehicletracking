@@ -50,7 +50,7 @@ export function agoText(iso: string, now: number): string {
 /** The one-line answer to "where is this driver up to?". */
 export function statusText(p: DriverPosition, now: number): string {
   if (p.state === 'moving') return 'Driving now';
-  if (p.state === 'stopped') return 'Stopped — drive still open';
+  if (p.state === 'stopped') return 'Stopped: drive still open';
   if (p.state === 'stale') return `No signal · last seen ${agoText(p.at, now)}`;
   return `Stopped ${agoText(p.at, now)}${p.drivingNow ? ' · driving again now' : ''}`;
 }

@@ -159,8 +159,8 @@ export function AlreadyDrivenPanel({ state }: { state: ReturnType<typeof useAlre
         <h3>Already driven before</h3>
         <span className="adp-sub">
           {total > 0
-            ? `${km(total)} of this trip had been driven before — not new road, so not in its UKM`
-            : 'Nothing on this trip had been driven before — all of it was new road'}
+            ? `${km(total)} of this trip had been driven before, not new road, so not in its UKM`
+            : 'Nothing on this trip had been driven before: all of it was new road'}
         </span>
         {hasRoad && (
           <label className="adp-toggle">
@@ -211,11 +211,11 @@ export function AlreadyDrivenList({ state }: { state: ReturnType<typeof useAlrea
   if (loading && !res) return <div style={{ ...box, color: 'var(--muted)', background: 'var(--panel-2)', borderColor: 'var(--line)' }}>Checking which of this road had been driven before…</div>;
   if (!res?.computed) return null;
   const rows = res.rows ?? [];
-  if (!rows.length) return <div style={{ ...box, background: '#ecfdf5', borderColor: '#a7f3d0', color: '#047857' }}>All new road — nothing on this session had been driven before.</div>;
+  if (!rows.length) return <div style={{ ...box, background: '#ecfdf5', borderColor: '#a7f3d0', color: '#047857' }}>All new road: nothing on this session had been driven before.</div>;
   return (
     <div style={box}>
       <div style={{ fontWeight: 700, color: '#b91c1c', marginBottom: 4 }}>
-        Already driven before · {km(res.repeatMeters ?? 0)} (red on the map — not new road)
+        Already driven before · {km(res.repeatMeters ?? 0)} (red on the map, not new road)
       </div>
       {rows.slice(0, 6).map((r) => (
         <div key={r.tripId} style={{ display: 'flex', gap: 8, alignItems: 'baseline', padding: '2px 0' }}>
@@ -226,7 +226,7 @@ export function AlreadyDrivenList({ state }: { state: ReturnType<typeof useAlrea
       ))}
       {(rows.length > 6 || (res.moreTrips ?? 0) > 0) && (
         <div style={{ color: 'var(--muted)', marginTop: 2 }}>
-          + {rows.length - Math.min(rows.length, 6) + (res.moreTrips ?? 0)} more earlier drives — open the trip for all of them
+          + {rows.length - Math.min(rows.length, 6) + (res.moreTrips ?? 0)} more earlier drives. Open the trip for all of them
         </div>
       )}
     </div>

@@ -43,7 +43,7 @@ const nf = new Intl.NumberFormat();
 const nf1 = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
 /** Metres → km: one decimal under 10 km, whole numbers above. */
 const km = (m: number) => (m > 0 && m < 10000 ? nf1.format(m / 1000) : nf.format(Math.round(m / 1000)));
-const pct = (a: number, b: number) => (b > 0 ? `${nf1.format((a / b) * 100)}%` : '—');
+const pct = (a: number, b: number) => (b > 0 ? `${nf1.format((a / b) * 100)}%` : '-');
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const today = () => iso(new Date());
@@ -72,7 +72,7 @@ const fmtBucket = (s: string, g: Grain, long = false) => {
 const grainWord = (g: Grain) => (g === 'day' ? 'day' : g === 'week' ? 'week' : 'month');
 
 function Delta({ now, before }: { now: number; before: number }) {
-  if (!before && !now) return <span className="dash-delta flat">—</span>;
+  if (!before && !now) return <span className="dash-delta flat">-</span>;
   if (!before) return <span className="dash-delta flat">nothing the period before</span>;
   const p = Math.round(((now - before) / before) * 100);
   if (p === 0) return <span className="dash-delta flat">no change</span>;
@@ -210,7 +210,7 @@ export function Dashboard() {
           {data.cars?.byRegion && <div className="card dash-card">
             <div className="dash-card-head">
               <h3>Active cars by region</h3>
-              <span className="muted">every car that drove today, finished or still out — updated every minute, click a region to filter by it</span>
+              <span className="muted">every car that drove today, finished or still out: updated every minute, click a region to filter by it</span>
             </div>
             <div className="dash-cars">
               <div className="dash-car total">
@@ -239,7 +239,7 @@ export function Dashboard() {
               <h3>Km and UKM by {grainWord(g)}</h3>
               <span className="dash-legend"><i className="km" />Km driven <i className="ukm" />UKM</span>
             </div>
-            {grain !== g && <div className="muted" style={{ fontSize: 12, marginTop: -4, marginBottom: 8 }}>Too many {grainWord(grain)}s for this period — shown by {grainWord(g)}.</div>}
+            {grain !== g && <div className="muted" style={{ fontSize: 12, marginTop: -4, marginBottom: 8 }}>Too many {grainWord(grain)}s for this period, shown by {grainWord(g)}.</div>}
             <div className="dash-timeline" onMouseLeave={() => setHover(null)}>
               <div className="dash-grid">
                 {[1, 0.5, 0].map((f) => <div key={f} style={{ bottom: `${f * 100}%` }}><span>{km(max * f)} km</span></div>)}
@@ -335,7 +335,7 @@ export function Dashboard() {
                     <tr key={d.driverId}>
                       <td className="muted">{i + 1}</td>
                       <td style={{ fontWeight: 700 }}>{d.name}{!d.active && <span className="badge gray" style={{ marginLeft: 6 }}>exited</span>}</td>
-                      <td>{d.project ?? '—'}</td><td>{d.region ?? '—'}</td><td>{d.days}</td>
+                      <td>{d.project ?? '-'}</td><td>{d.region ?? '-'}</td><td>{d.days}</td>
                       <td style={{ fontWeight: 700 }}>{km(d.km)}</td><td style={{ fontWeight: 700 }}>{km(d.ukm)}</td>
                       <td>{km(d.assignedUkm)}</td><td>{km(d.freeUkm)}</td><td>{pct(d.ukm, d.km)}</td>
                     </tr>
@@ -456,7 +456,7 @@ function FigTable({ title, first, rows, selected, onPick, totals }: {
           <thead>
             <tr>
               <th>{first}</th><th>Km driven</th><th>UKM</th><th>Assigned UKM</th><th>Free-drive UKM</th>
-              <th title="First-driven customer roads outside the driver's own polygons — credit for the project, not in UKM">Outside UKM</th>
+              <th title="First-driven customer roads outside the driver's own polygons: credit for the project, not in UKM">Outside UKM</th>
               <th>UKM % of km</th><th>Drivers</th><th>Network covered (to date)</th>
             </tr>
           </thead>

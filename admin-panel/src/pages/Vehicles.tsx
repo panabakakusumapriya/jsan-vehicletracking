@@ -6,7 +6,7 @@ import { api } from '../lib/api';
 import type { Project, User, Vehicle } from '../lib/types';
 
 const driverObj = (v: Vehicle['assignedDriverId']) => (v && typeof v === 'object' ? v : null);
-const assigned = (v: Vehicle['assignedDriverId']) => (v && typeof v === 'object' ? v.name : '—');
+const assigned = (v: Vehicle['assignedDriverId']) => (v && typeof v === 'object' ? v.name : '-');
 const assignedId = (v: Vehicle['assignedDriverId']) => (v && typeof v === 'object' ? v._id : (v as string | null | undefined) ?? '');
 
 export function Vehicles() {
@@ -109,7 +109,7 @@ export function Vehicles() {
       <div className="dr-bar">
         <h1 className="dr-title"><PageIcon name="vehicle" />Vehicles</h1>
 
-        <div className="dr-stats" role="group" aria-label="Vehicle counts — click one to filter">
+        <div className="dr-stats" role="group" aria-label="Vehicle counts. Click one to filter">
           <button type="button" className={`dr-stat${!statusFilter && !holderFilter ? ' on' : ''}`}
             onClick={() => { setStatusFilter(''); setHolderFilter(''); }} title="Every vehicle matching the filters">
             <b>{inScope.length}</b> Total
@@ -173,12 +173,12 @@ export function Vehicles() {
           <tbody>
             {filtered.map((v) => (
               <tr key={v._id}>
-                <td style={{ fontFamily: 'monospace', fontSize: 12 }}>{v.vid || '—'}</td>
+                <td style={{ fontVariantNumeric: 'tabular-nums', fontSize: 12 }}>{v.vid || '-'}</td>
                 <td>{v.plateNumber}</td>
-                <td>{v.model || '—'}</td>
-                <td>{v.country || '—'}</td>
+                <td>{v.model || '-'}</td>
+                <td>{v.country || '-'}</td>
                 <td>{assigned(v.assignedDriverId)}</td>
-                <td>{v.comments || '—'}</td>
+                <td>{v.comments || '-'}</td>
                 <td>
                   <span className={`badge ${v.active ? 'green' : 'gray'}`}>{v.active ? 'active' : 'inactive'}</span>
                 </td>
@@ -193,7 +193,7 @@ export function Vehicles() {
             {filtered.length === 0 && (
               <tr>
                 <td colSpan={8} className="muted" style={{ textAlign: 'center', padding: '40px 24px' }}>
-                  {vehicles.length ? 'No vehicle matches these filters.' : 'No vehicles yet — add one to get started.'}
+                  {vehicles.length ? 'No vehicle matches these filters.' : 'No vehicles yet. Add one to get started.'}
                 </td>
               </tr>
             )}
@@ -277,7 +277,7 @@ function AddVehicle({ drivers, onClose, onSaved }: { drivers: User[]; onClose: (
       <div className="field">
         <label>Assign to driver (optional)</label>
         <select className="input" value={form.assignedDriverId} onChange={(e) => set('assignedDriverId', e.target.value)}>
-          <option value="">— Unassigned —</option>
+          <option value="">Unassigned</option>
           {drivers.map(d => (
             <option key={d._id} value={d._id}>{d.name}{d.country ? ` (${d.country})` : ''}</option>
           ))}
@@ -355,7 +355,7 @@ function EditVehicle({ vehicle, drivers, onClose, onSaved }: {
       <div className="field">
         <label>Assigned driver</label>
         <select className="input" value={form.assignedDriverId} onChange={(e) => set('assignedDriverId', e.target.value)}>
-          <option value="">— Unassigned —</option>
+          <option value="">Unassigned</option>
           {drivers.map(d => (
             <option key={d._id} value={d._id}>{d.name}{d.country ? ` (${d.country})` : ''}</option>
           ))}

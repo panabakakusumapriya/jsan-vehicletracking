@@ -213,7 +213,7 @@ export function uploadRaw<T>(
       if (xhr.status >= 200 && xhr.status < 300) resolve(data as T);
       else reject(new Error((data as { error?: string })?.error || `Upload failed (${xhr.status})`));
     };
-    xhr.onerror = () => reject(new Error('Upload failed — network error'));
+    xhr.onerror = () => reject(new Error('Upload failed: network error'));
     xhr.onabort = () => reject(new Error('Upload cancelled'));
 
     xhr.send(file);

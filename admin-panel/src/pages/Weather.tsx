@@ -128,13 +128,13 @@ function DateCards({ days, selected, onSelect }: { days: FleetDay[]; selected: n
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0 3px' }}>
               <WeatherIcon icon={d.icon} size={34} title={d.description} />
               <span style={{ fontSize: 14, fontWeight: 800 }}>
-                {d.tempMaxC ?? '—'}°<span style={{ color: 'var(--muted)', fontWeight: 600, fontSize: 12 }}> / {d.tempMinC ?? '—'}°</span>
+                {d.tempMaxC ?? '-'}°<span style={{ color: 'var(--muted)', fontWeight: 600, fontSize: 12 }}> / {d.tempMinC ?? '-'}°</span>
               </span>
             </div>
             <div style={{ fontSize: 10.5, color: 'var(--text-2)', lineHeight: 1.45 }}>
               <CardFact label="Rain" value={`${d.precipMm > 0 ? `${d.precipMm} mm` : 'dry'}${d.popMaxPct > 0 ? ` · ${d.popMaxPct}%` : ''}`} />
-              <CardFact label="Gusts" value={`${d.gustMaxKmh ?? '—'} km/h`} />
-              <CardFact label="Visibility" value={d.visibilityMinKm == null ? '—' : `${d.visibilityMinKm >= 20 ? '20+' : d.visibilityMinKm} km`} />
+              <CardFact label="Gusts" value={`${d.gustMaxKmh ?? '-'} km/h`} />
+              <CardFact label="Visibility" value={d.visibilityMinKm == null ? '-' : `${d.visibilityMinKm >= 20 ? '20+' : d.visibilityMinKm} km`} />
             </div>
             <div style={{ display: 'flex', gap: 4, marginTop: 5, flexWrap: 'wrap' }}>
               {(['unsafe', 'caution', 'clear'] as DrivingRisk[]).filter((r) => d.drivers[r] > 0).map((r) => (
@@ -205,7 +205,7 @@ function SlotMini({ slot }: { slot: WeatherSlot }) {
     }}>
       <div style={{ fontWeight: 600, color: '#888' }}>{slot.at}</div>
       <WeatherIcon icon={slot.icon} size={18} />
-      <div style={{ fontWeight: 800 }}>{slot.tempC != null ? `${slot.tempC}°` : '—'}</div>
+      <div style={{ fontWeight: 800 }}>{slot.tempC != null ? `${slot.tempC}°` : '-'}</div>
       {slot.windKmh != null && <div style={{ color: '#999' }}>{slot.windKmh}km/h</div>}
     </div>
   );
@@ -215,7 +215,7 @@ function SlotMini({ slot }: { slot: WeatherSlot }) {
 function Slot({ slot }: { slot: WeatherSlot }) {
   return (
     <div
-      title={`${slot.at} · ${slot.description}${slot.reasons.length ? ` — ${slot.reasons.join(', ')}` : ''}`}
+      title={`${slot.at} · ${slot.description}${slot.reasons.length ? ` · ${slot.reasons.join(', ')}` : ''}`}
       style={{
         flex: '1 1 0', minWidth: 58, textAlign: 'center',
         padding: '6px 3px 5px', borderRadius: 8,
@@ -226,7 +226,7 @@ function Slot({ slot }: { slot: WeatherSlot }) {
       <div style={{ fontSize: 10, color: 'var(--muted)', fontWeight: 600 }}>{slot.at}</div>
       <div style={{ margin: '2px 0' }}><WeatherIcon icon={slot.icon} size={22} /></div>
       <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--text)' }}>
-        {slot.tempC != null ? `${slot.tempC}°` : '—'}
+        {slot.tempC != null ? `${slot.tempC}°` : '-'}
       </div>
       <div style={{ fontSize: 9, color: 'var(--muted)', lineHeight: 1.3 }}>
         {slot.windKmh != null && <div>{slot.gustKmh && slot.gustKmh > slot.windKmh ? `${slot.gustKmh}g` : slot.windKmh} km/h</div>}
@@ -434,14 +434,14 @@ function WeatherHistory({ projectFilter, countryFilter }: { projectFilter: strin
                   <React.Fragment key={trip._id}>
                     <tr style={{ cursor: 'pointer' }} onClick={() => toggleExpand(trip._id)}>
                       <td>{trip.driverName}</td>
-                      <td>{trip.driverCountry || '—'}</td>
-                      <td>{trip.vehiclePlate || '—'}</td>
+                      <td>{trip.driverCountry || '-'}</td>
+                      <td>{trip.vehiclePlate || '-'}</td>
                       <td style={{ whiteSpace: 'nowrap' }}>{new Date(trip.startedAt).toLocaleDateString()}</td>
                       <td style={{ whiteSpace: 'nowrap' }}>
                         {new Date(trip.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        {trip.endedAt && <> — {new Date(trip.endedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</>}
+                        {trip.endedAt && <> · {new Date(trip.endedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</>}
                       </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>{trip.locationName || (trip.startLocation ? `${trip.startLocation.lat.toFixed(2)}, ${trip.startLocation.lon.toFixed(2)}` : '—')}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{trip.locationName || (trip.startLocation ? `${trip.startLocation.lat.toFixed(2)}, ${trip.startLocation.lon.toFixed(2)}` : '-')}</td>
                       <td>{km(trip.distanceMeters)}</td>
                       <td>{Math.round(trip.maxSpeedKmh)} km/h</td>
                       <td>
@@ -450,7 +450,7 @@ function WeatherHistory({ projectFilter, countryFilter }: { projectFilter: strin
                         ) : isExpanded && isLoading ? (
                           <span style={{ color: 'var(--muted)', fontSize: 11 }}>Loading...</span>
                         ) : isExpanded && weather === null ? (
-                          <span style={{ color: 'var(--muted)' }}>—</span>
+                          <span style={{ color: 'var(--muted)' }}>-</span>
                         ) : (
                           <span style={{ color: 'var(--muted)', fontSize: 11 }}>Click to load</span>
                         )}
@@ -568,7 +568,7 @@ export function Weather() {
           project: u.project ?? null, country: u.country ?? null,
           lat: 0, lon: 0,
           risk: null, groupKey: null, endedAt: null,
-          slots: [], headline: 'No recent location', place: '—',
+          slots: [], headline: 'No recent location', place: '-',
         });
       }
     }
@@ -805,7 +805,7 @@ export function Weather() {
 
             {selectedDriver && data.unplaced?.some(u => u._id === selectedDriver) && (
               <div className="card" style={{ textAlign: 'center', padding: 24, color: 'var(--muted)' }}>
-                No recent location for this driver — cannot show weather prediction.
+                No recent location for this driver: cannot show weather prediction.
               </div>
             )}
 

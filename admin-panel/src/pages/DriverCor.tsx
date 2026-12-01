@@ -157,18 +157,18 @@ export function DriverCor() {
               <tr key={d._id}>
                 <td>{d.date}</td>
                 <td><span className="badge blue">{COR_TYPES.find(t => t.value === d.type)?.label || d.type}</span></td>
-                <td>{d.vehiclePlate || '—'}</td>
-                <td>{d.workStartTime || '—'}</td>
-                <td>{d.workEndTime || '—'}</td>
-                <td>{d.restHours || '—'}</td>
-                <td>{d.totalDrivingHours || '—'}</td>
+                <td>{d.vehiclePlate || '-'}</td>
+                <td>{d.workStartTime || '-'}</td>
+                <td>{d.workEndTime || '-'}</td>
+                <td>{d.restHours || '-'}</td>
+                <td>{d.totalDrivingHours || '-'}</td>
                 <td>
                   <span className={`badge ${d.status === 'compliant' ? 'green' : 'red'}`}>
                     {d.status === 'compliant' ? 'Compliant' : 'Non-Compliant'}
                   </span>
                 </td>
                 <td style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={d.notes || ''}>
-                  {d.notes || '—'}
+                  {d.notes || '-'}
                 </td>
               </tr>
             ))}

@@ -111,7 +111,7 @@ export function MarkerCardBody({ marker, onClose }: { marker: TripMarker; onClos
         <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(photos.length, 3)}, 1fr)`, gap: 6, margin: '8px 0' }}>
           {photos.map((ph, i) => (
             // Opens the full photo in a new tab: the link is signed and good for a few hours.
-            <a key={ph.key} href={ph.url} target="_blank" rel="noreferrer" title={`Photo ${i + 1} — open full size`}>
+            <a key={ph.key} href={ph.url} target="_blank" rel="noreferrer" title={`Photo ${i + 1}: open full size`}>
               <img
                 src={ph.url}
                 alt={`Photo ${i + 1} of the marked spot`}

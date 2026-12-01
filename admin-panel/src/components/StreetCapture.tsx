@@ -544,7 +544,7 @@ export function StreetCapture({ launching = false, onStats }: { launching?: bool
       // Plate.
       rr(-0.28, 0.42, 0.28, 0.6, 0.03); g.fillStyle = '#ffffff'; g.fill();
       g.strokeStyle = `rgba(${BRAND}, 0.4)`; g.stroke();
-      g.fillStyle = NAVY; g.font = `800 ${Math.max(8, 0.12 * s)}px Inter, "Segoe UI", sans-serif`;
+      g.fillStyle = NAVY; g.font = `800 ${Math.max(8, 0.12 * s)}px "Segoe UI", system-ui, sans-serif`;
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText('JSAN', cx, Y(0.51));
 

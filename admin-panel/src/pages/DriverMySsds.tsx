@@ -190,11 +190,11 @@ export function DriverMySsds() {
         </div>
         <div className="card" style={{ flex: '1 1 140px', padding: '14px 18px' }}>
           <div style={{ fontSize: 11, color: 'var(--muted)', textTransform: 'uppercase' }}>Country</div>
-          <div style={{ fontSize: 16, fontWeight: 600 }}>{driver.country || '—'}</div>
+          <div style={{ fontSize: 16, fontWeight: 600 }}>{driver.country || '-'}</div>
         </div>
         <div className="card" style={{ flex: '1 1 140px', padding: '14px 18px' }}>
           <div style={{ fontSize: 11, color: 'var(--muted)', textTransform: 'uppercase' }}>Project</div>
-          <div style={{ fontSize: 16, fontWeight: 600 }}>{driver.project || '—'}</div>
+          <div style={{ fontSize: 16, fontWeight: 600 }}>{driver.project || '-'}</div>
         </div>
       </div>
 
@@ -333,12 +333,12 @@ export function DriverMySsds() {
                           {SSD_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
                         </select>
                       </td>
-                      <td>{rec.rigId || '—'}</td>
-                      <td>{rec.dataUnit || '—'}</td>
-                      <td>{rec.shippingCompany || '—'}</td>
-                      <td style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={rec.trackingNumber}>{rec.trackingNumber || '—'}</td>
-                      <td className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{rec.createdAt ? new Date(rec.createdAt).toLocaleDateString() : '—'}</td>
-                      <td className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{rec.lastUpdated || '—'}</td>
+                      <td>{rec.rigId || '-'}</td>
+                      <td>{rec.dataUnit || '-'}</td>
+                      <td>{rec.shippingCompany || '-'}</td>
+                      <td style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={rec.trackingNumber}>{rec.trackingNumber || '-'}</td>
+                      <td className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{rec.createdAt ? new Date(rec.createdAt).toLocaleDateString() : '-'}</td>
+                      <td className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{rec.lastUpdated || '-'}</td>
                       <td>
                         <textarea className="input" rows={2} value={editComments} onChange={e => setEditComments(e.target.value)} style={{ minWidth: 160 }} />
                       </td>
@@ -365,17 +365,17 @@ export function DriverMySsds() {
                       <td style={{ fontWeight: 600 }}>{rec.ssdNumber}</td>
                       <td>
                         <span className={`badge ${rec.ssdStatus === 'In Camera' ? 'blue' : rec.ssdStatus === 'Filled - with driver' ? 'green' : rec.ssdStatus === 'Empty - with driver' ? 'yellow' : rec.ssdStatus === 'Damaged/Not Working' ? 'red' : 'gray'}`}>
-                          {rec.ssdStatus || '—'}
+                          {rec.ssdStatus || '-'}
                         </span>
                       </td>
-                      <td>{rec.rigId || '—'}</td>
-                      <td>{rec.dataUnit || '—'}</td>
-                      <td>{rec.shippingCompany || '—'}</td>
-                      <td style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={rec.trackingNumber}>{rec.trackingNumber || '—'}</td>
-                      <td className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{rec.createdAt ? new Date(rec.createdAt).toLocaleDateString() : '—'}</td>
-                      <td className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{rec.lastUpdated || '—'}</td>
+                      <td>{rec.rigId || '-'}</td>
+                      <td>{rec.dataUnit || '-'}</td>
+                      <td>{rec.shippingCompany || '-'}</td>
+                      <td style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={rec.trackingNumber}>{rec.trackingNumber || '-'}</td>
+                      <td className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{rec.createdAt ? new Date(rec.createdAt).toLocaleDateString() : '-'}</td>
+                      <td className="muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{rec.lastUpdated || '-'}</td>
                       <td style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={rec.ssdComments}>
-                        {rec.ssdComments || '—'}
+                        {rec.ssdComments || '-'}
                       </td>
                       <td>
                         {imgs.length > 0 ? (
@@ -385,7 +385,7 @@ export function DriverMySsds() {
                                 onClick={() => { setLightboxUrls(imgs.map(imgUrl)); setLightboxIdx(idx); }} />
                             ))}
                           </div>
-                        ) : <span className="muted">—</span>}
+                        ) : <span className="muted">-</span>}
                       </td>
                       <td>
                         <button className="btn-ghost" onClick={() => startEdit(rec)} style={{ fontSize: 11, padding: '4px 8px' }}>Edit</button>

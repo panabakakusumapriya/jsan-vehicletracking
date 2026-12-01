@@ -36,7 +36,7 @@ interface SsdsData {
 
 const SSD_STATUSES = ['In Camera', 'Empty - with driver', 'Filled - with driver', 'Shipped', 'Damaged/Not Working'];
 const SHIPPING_COMPANIES = ['UPS', 'FedEx', 'AU Post'];
-const M = () => <span className="muted">—</span>;
+const M = () => <span className="muted">-</span>;
 const todayStr = () => new Date().toISOString().split('T')[0];
 
 const resolveImgUrl = (url?: string) => {
@@ -359,13 +359,13 @@ export function SsdsPortal() {
 
       {/* Add/Edit Modal */}
       {formMode !== 'closed' && (
-        <Modal title={formMode === 'add' ? 'Add SSD Record' : `Edit SSD — ${editingDriver?.name || ''}`} onClose={closeForm}>
+        <Modal title={formMode === 'add' ? 'Add SSD Record' : `Edit SSD: ${editingDriver?.name || ''}`} onClose={closeForm}>
           {formMode === 'edit' && editingDriver && (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 20px', padding: '10px 14px', background: 'var(--surface)', borderRadius: 8, fontSize: 13, marginBottom: 16 }}>
               <div><strong>Driver:</strong> {editingDriver.name}</div>
               <div><strong>Email:</strong> {editingDriver.email}</div>
-              <div><strong>Country:</strong> {editingDriver.country || '—'}</div>
-              <div><strong>VID:</strong> {editingDriver.vehicle?.vid || '—'}</div>
+              <div><strong>Country:</strong> {editingDriver.country || '-'}</div>
+              <div><strong>VID:</strong> {editingDriver.vehicle?.vid || '-'}</div>
             </div>
           )}
 
@@ -386,15 +386,15 @@ export function SsdsPortal() {
                   if (!sel) return null;
                   return (
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 20px', padding: '10px 14px', background: 'var(--surface)', borderRadius: 8, fontSize: 13 }}>
-                      <div><strong>Country:</strong> {sel.country || '—'}</div>
-                      <div><strong>VID:</strong> {(sel.vehicleId && typeof sel.vehicleId === 'object' ? sel.vehicleId.vid : null) || '—'}</div>
+                      <div><strong>Country:</strong> {sel.country || '-'}</div>
+                      <div><strong>VID:</strong> {(sel.vehicleId && typeof sel.vehicleId === 'object' ? sel.vehicleId.vid : null) || '-'}</div>
                     </div>
                   );
                 })()}
 
                 {/* Image Capture — multiple images with OCR */}
                 <div style={{ padding: '12px 14px', background: 'var(--surface)', borderRadius: 8 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Capture SSD Images (optional — OCR extracts Data Unit &amp; Tracking #)</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Capture SSD Images (optional: OCR extracts Data Unit &amp; Tracking #)</div>
                   <input ref={cameraRef} type="file" accept="image/*" capture="environment" multiple onChange={handleImageCapture} style={{ display: 'none' }} />
                   <input ref={galleryRef} type="file" accept="image/*" multiple onChange={handleImageCapture} style={{ display: 'none' }} />
                   <div style={{ display: 'flex', gap: 8 }}>

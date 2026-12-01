@@ -48,7 +48,7 @@ class Window {
       const want = Math.max(WINDOW, length);
       const size = Math.min(want, this.size - offset);
       if (size < length) {
-        throw new Error(`shapefile: truncated — wanted ${length} bytes at ${offset}`);
+        throw new Error(`shapefile: truncated, wanted ${length} bytes at ${offset}`);
       }
       if (this.buf.length !== size) this.buf = Buffer.alloc(size);
       fs.readSync(this.fd, this.buf, 0, size, offset);
@@ -82,7 +82,7 @@ function readPrj(prjPath) {
  * honest — but only if we say so out loud in the import report rather than silently.
  */
 function datumOffsetNote(datum) {
-  if (!datum) return { compatible: false, note: 'No .prj — coordinate system unknown' };
+  if (!datum) return { compatible: false, note: 'No .prj: coordinate system unknown' };
   const d = datum.toUpperCase();
   if (d.includes('WGS_1984') || d.includes('WGS84')) return { compatible: true, note: null };
   if (d.includes('GDA_1994') || d.includes('GDA94')) {

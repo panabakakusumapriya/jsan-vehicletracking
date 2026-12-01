@@ -252,7 +252,7 @@ function optionsFrom(input = {}) {
   const minKm = Number(input.minKm);
   const maxKm = Number(input.maxKm);
   if (!Number.isFinite(minKm) || !Number.isFinite(maxKm) || minKm <= 0 || maxKm <= 0) {
-    throw Object.assign(new Error('Enter the size a zone should be, in km — for example 250 to 300'), { status: 400 });
+    throw Object.assign(new Error('Enter the size a zone should be, in km: for example 250 to 300'), { status: 400 });
   }
   if (minKm < 5) throw Object.assign(new Error('A zone of under 5 km is too small to be worth assigning'), { status: 400 });
   return areaSplit.resolveOptions({
@@ -286,7 +286,7 @@ async function assertFree(areas, verb, { allowHeld = false } = {}) {
   if (held.length) {
     throw refuse(
       `${held[0].areaName || 'An area'} is assigned to ${held[0].driverName || 'a driver'}` +
-      `${held.length > 1 ? ` (and ${held.length - 1} more)` : ''} — release it before ${verb}`
+      `${held.length > 1 ? ` (and ${held.length - 1} more)` : ''}. Release it before ${verb}`
     );
   }
   // In the project's current coverage cycle: a sign-off from a cycle that has been closed no
@@ -300,7 +300,7 @@ async function assertFree(areas, verb, { allowHeld = false } = {}) {
   })
     .select('areaName areaCode')
     .lean();
-  if (done) throw refuse(`${done.areaName || done.areaCode} is marked completed — reopen it before ${verb}`);
+  if (done) throw refuse(`${done.areaName || done.areaCode} is marked completed. Reopen it before ${verb}`);
 }
 
 /** Coverage rows follow their links: each row takes the area its road link is on now. */
@@ -407,7 +407,7 @@ async function splitCommittedArea({
     throw Object.assign(new Error('Work area not found in this network version'), { status: 404 });
   }
   if (parent.props?.splitFrom) {
-    throw refuse(`${parent.name} is already a zone of ${parent.props.splitFrom.name} — join the zones back first to cut it differently`);
+    throw refuse(`${parent.name} is already a zone of ${parent.props.splitFrom.name}. Join the zones back first to cut it differently`);
   }
   await assertFree([parent], 'splitting');
 
@@ -433,7 +433,7 @@ async function splitCommittedArea({
   const cutIds = (Array.isArray(cutAround) ? cutAround : []).map(String).filter(Boolean);
   const cut = cutIds.length ? overlaps.filter((row) => cutIds.includes(String(row.versionId))) : [];
   if (cutIds.length && !cut.length) {
-    throw refuse('None of the deliveries picked to cut around overlap this area — untick them, or pick one of the deliveries the preview lists');
+    throw refuse('None of the deliveries picked to cut around overlap this area. Untick them, or pick one of the deliveries the preview lists');
   }
   const cutRoad = new Map();
   for (const row of cut) {
@@ -457,7 +457,7 @@ async function splitCommittedArea({
     if (!areaSplit.shouldSplit(totalKm, opt)) {
       const size = opt.minKm === opt.maxKm ? `${opt.minKm}` : `${opt.minKm}–${opt.maxKm}`;
       throw refuse(
-        `${parent.name} has ${totalKm.toFixed(0)} km of road — not enough to make two zones of ${size} km.` +
+        `${parent.name} has ${totalKm.toFixed(0)} km of road, not enough to make two zones of ${size} km.` +
         (opt.absorbRemainder && totalKm > opt.maxKm
           ? ' Untick "add the leftover to neighbouring zones" to get one zone and a smaller leftover, or ask for smaller zones.'
           : ' Ask for smaller zones.')
@@ -474,7 +474,7 @@ async function splitCommittedArea({
       found = looked.places;
       source = looked.source;
     }
-    namesFrom = found.length ? source : `none — ${source}`;
+    namesFrom = found.length ? source : `none: ${source}`;
     if (!record) {
       record = new AreaSplit({ projectId: parent.projectId, networkVersionId: versionId, areaCode: code });
     }
@@ -883,7 +883,7 @@ async function cutCommittedArea({ versionId, areaId, linkIds, cutGeometry, names
     if (wanted.has(String(l._id))) { cutIds.push(l._id); cutMeters += l.lengthMeters; } else { restIds.push(l._id); restMeters += l.lengthMeters; }
   }
   if (!cutIds.length || !restIds.length) {
-    throw refuse(`${parent.name}: nothing to cut — ${cutIds.length ? 'every' : 'none'} of its roads are in the part asked for`);
+    throw refuse(`${parent.name}: nothing to cut, ${cutIds.length ? 'every' : 'none'} of its roads are in the part asked for`);
   }
 
   const P = polygonsOf(parent.geometry);
@@ -1158,7 +1158,7 @@ async function cutAreaAround({ versionId, areaId, cutAround = [], apply = false,
   const overlaps = await overlappingDeliveries({ versionId, parent: area });
   const cut = overlaps.filter((row) => cutIds.includes(String(row.versionId)));
   if (!cut.length) {
-    throw refuse(`${area.name} does not overlap the deliveries picked — there is nothing to cut around`);
+    throw refuse(`${area.name} does not overlap the deliveries picked: there is nothing to cut around`);
   }
 
   const linkDocs = await RoadLink.find({ networkVersionId: versionId, areaId: area._id })
@@ -1171,7 +1171,7 @@ async function cutAreaAround({ versionId, areaId, cutAround = [], apply = false,
   const kept = polygonClipping.difference(pieces, hole);
   if (!kept.length) {
     throw refuse(
-      `${area.name} lies entirely inside ${cut.map((row) => row.label).join(' and ')} — cutting around it would leave nothing. ` +
+      `${area.name} lies entirely inside ${cut.map((row) => row.label).join(' and ')}: cutting around it would leave nothing. ` +
       'Decide which delivery that ground belongs to instead.'
     );
   }
@@ -1196,7 +1196,7 @@ async function cutAreaAround({ versionId, areaId, cutAround = [], apply = false,
   };
   if (!apply) return summary;
   if (remaining.length) {
-    throw refuse(`${area.name} would still overlap ${remaining[0].with.join(', ')} after the cut — nothing was changed`);
+    throw refuse(`${area.name} would still overlap ${remaining[0].with.join(', ')} after the cut: nothing was changed`);
   }
 
   const props = {
@@ -1221,7 +1221,7 @@ async function cutAreaAround({ versionId, areaId, cutAround = [], apply = false,
     );
   } catch (err) {
     // The 2dsphere index refuses an outline it cannot read: say so, and nothing has changed.
-    throw refuse(`The cut outline of ${area.name} could not be stored (${err.message}) — nothing was changed`);
+    throw refuse(`The cut outline of ${area.name} could not be stored (${err.message}): nothing was changed`);
   }
   summary.applied = true;
   return summary;

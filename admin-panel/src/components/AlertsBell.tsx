@@ -70,7 +70,7 @@ export function AlertsBell() {
     setNote(null);
     try {
       await sendTestNotification();
-      setNote('Sent — check your notifications');
+      setNote('Sent. Check your notifications');
     } catch (err) {
       setNote(err instanceof Error ? err.message : 'Could not send');
     } finally {

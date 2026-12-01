@@ -98,11 +98,11 @@ export function Mobiles() {
     <div className="list-page">
       {/* One slim row: the title, the numbers (each one a filter), search, filters, Add. */}
       <div className="dr-bar">
-        <h1 className="dr-title" title="Device inventory — every handover is recorded, so you can see who had which phone in any month">
+        <h1 className="dr-title" title="Device inventory: every handover is recorded, so you can see who had which phone in any month">
           <PageIcon name="phone" />Mobiles
         </h1>
 
-        <div className="dr-stats" role="group" aria-label="Device counts — click one to filter">
+        <div className="dr-stats" role="group" aria-label="Device counts. Click one to filter">
           <button type="button" className={`dr-stat${!statusFilter ? ' on' : ''}`}
             onClick={() => setStatusFilter('')} title="Every device matching the filters">
             <b>{inScope.length}</b> Total
@@ -175,8 +175,8 @@ export function Mobiles() {
                   <td>{d.driverName || <M />}</td>
                   <td>{d.workMail || <M />}</td>
                   <td>{d.workPhone || <M />}</td>
-                  <td style={{ fontFamily: 'monospace', fontSize: 12 }}>{d.imei || <M />}</td>
-                  <td style={{ fontFamily: 'monospace', fontSize: 12 }}>{d.secondaryImei || <M />}</td>
+                  <td style={{ fontVariantNumeric: 'tabular-nums', fontSize: 12 }}>{d.imei || <M />}</td>
+                  <td style={{ fontVariantNumeric: 'tabular-nums', fontSize: 12 }}>{d.secondaryImei || <M />}</td>
                   <td>{d.phoneModel || <M />}</td>
                   <td>{d.androidVersion || <M />}</td>
                   <td><span className={`badge ${STATUS_BADGE[d.status]}`}>{STATUS_LABEL[d.status]}</span></td>
@@ -193,7 +193,7 @@ export function Mobiles() {
             {filtered.length === 0 && (
               <tr>
                 <td colSpan={13} style={{ textAlign: 'center', padding: '40px 24px', color: 'var(--muted)' }}>
-                  {devices.length ? 'No device matches these filters.' : 'No devices yet — add one to get started.'}
+                  {devices.length ? 'No device matches these filters.' : 'No devices yet. Add one to get started.'}
                 </td>
               </tr>
             )}
@@ -209,10 +209,10 @@ export function Mobiles() {
 }
 
 const btn = { fontSize: 12, padding: '4px 10px', marginRight: 6 } as const;
-function M() { return <span style={{ color: 'var(--muted)' }}>—</span>; }
+function M() { return <span style={{ color: 'var(--muted)' }}>-</span>; }
 
 function Accessory({ label, value }: { label: string; value?: string | null }) {
-  if (!value) return <span className="badge gray" style={{ fontSize: 10 }}>{label} —</span>;
+  if (!value) return <span className="badge gray" style={{ fontSize: 10 }}>{label} -</span>;
   const yes = value.toLowerCase() === 'yes';
   const no = value.toLowerCase() === 'no';
   return (
@@ -299,7 +299,7 @@ function DeviceForm({ device, onClose, onSaved }: {
         <div className="field">
           <label>Driver Name</label>
           <select className="input" value={driverName} onChange={e => handleDriverChange(e.target.value)}>
-            <option value="">— Select driver —</option>
+            <option value="">Select driver</option>
             {drivers.map(d => <option key={d._id} value={d.name}>{d.name}</option>)}
             {driverName && !drivers.some(d => d.name === driverName) && (
               <option value={driverName}>{driverName} (not found)</option>
@@ -318,7 +318,7 @@ function DeviceForm({ device, onClose, onSaved }: {
                   value={value}
                   onChange={e => setForm(s => ({ ...s, [name]: e.target.value }))}
                 >
-                  <option value="">— Not set —</option>
+                  <option value="">Not set</option>
                   {YES_NO.map(v => <option key={v} value={v}>{v}</option>)}
                   {value && !YES_NO.includes(value) && (
                     <option value={value}>{value} (existing value)</option>

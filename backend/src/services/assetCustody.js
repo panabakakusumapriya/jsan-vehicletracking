@@ -97,7 +97,7 @@ async function assertNoOverlap({ match, start, label }, session) {
     throw new CustodyError(
       `${label} already has custody recorded from ${row.startedAt
         .toISOString()
-        .slice(0, 10)} to ${until}. Overlapping history is not allowed — ` +
+        .slice(0, 10)} to ${until}. Overlapping history is not allowed: ` +
         'correct or end that record first.',
       409
     );
@@ -180,7 +180,7 @@ async function assign({ assetKind, assetId, driverId, startedAt, note, backfille
 
   const driver = await User.findById(driverId);
   if (!driver || driver.role !== 'user') throw new CustodyError('Driver not found', 404);
-  if (!driver.active) throw new CustodyError('Driver is inactive — reactivate them first', 409);
+  if (!driver.active) throw new CustodyError('Driver is inactive. Reactivate them first', 409);
 
   const asset = await loadAsset(assetKind, assetId);
 

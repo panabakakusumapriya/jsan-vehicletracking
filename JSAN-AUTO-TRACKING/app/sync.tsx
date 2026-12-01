@@ -164,7 +164,7 @@ export default function SyncScreen() {
   let tone: 'work' | 'warn' | 'bad' | 'ok' = 'work';
   let icon: React.ComponentProps<typeof FontAwesome>['name'] = 'cloud-upload';
   let title = `Your ${waitingWhat} are still being uploaded`;
-  let body = 'Keep the app open and stay connected. You will be signed out as soon as everything is uploaded — not before, so nothing is lost.';
+  let body = 'Keep the app open and stay connected. You will be signed out as soon as everything is uploaded, not before, so nothing is lost.';
   if (!st) {
     title = 'Checking your trips…';
     body = '';
@@ -175,11 +175,11 @@ export default function SyncScreen() {
   } else if (!st.online) {
     tone = 'warn'; icon = 'wifi';
     title = 'No internet connection';
-    body = `Your ${waitingWhat} are saved safely on this phone. You can sign out once they are uploaded — turn on mobile data or connect to Wi-Fi.`;
+    body = `Your ${waitingWhat} are saved safely on this phone. You can sign out once they are uploaded. Turn on mobile data or connect to Wi-Fi.`;
   } else if (st.problem === 'auth') {
     tone = 'bad'; icon = 'lock';
     title = 'Your login has expired';
-    body = 'Nothing can upload until you sign in again. Your trip points are saved safely on this phone — sign in again on THIS phone with your own account and they upload straight away.';
+    body = 'Nothing can upload until you sign in again. Your trip points are saved safely on this phone. Sign in again on THIS phone with your own account and they upload straight away.';
   } else if (st.problem === 'server' || st.problem === 'network') {
     tone = 'warn'; icon = 'refresh';
     title = 'The server is not answering right now';
@@ -226,7 +226,7 @@ export default function SyncScreen() {
         {!done && (
           <View style={s.note}>
             <FontAwesome name="shield" size={14} color={C.muted} />
-            <Text style={s.noteText}>Your trip has been ended. Nothing is lost — your trip points and markers stay on this phone until they reach the server, and you are signed out only once they have.</Text>
+            <Text style={s.noteText}>Your trip has been ended. Nothing is lost: your trip points and markers stay on this phone until they reach the server, and you are signed out only once they have.</Text>
           </View>
         )}
       </ScrollView>

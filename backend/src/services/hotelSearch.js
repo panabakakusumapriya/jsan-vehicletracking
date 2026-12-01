@@ -116,7 +116,7 @@ async function hotelsForDrivers(opts) {
     message: result.places.length
       ? null
       : `No accommodation within ${radius} km in our dataset. A blank result may mean the area is `
-        + 'not covered rather than genuinely empty — try a wider radius.',
+        + 'not covered rather than genuinely empty. Try a wider radius.',
   };
 }
 

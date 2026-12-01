@@ -131,7 +131,7 @@ export default function Home() {
       // Guard: never pass empty/falsy values to native — service would start with broken config
       if (!API_BASE_URL || !token || !user._id) {
         setUiState('blocked');
-        setPermMsg('Configuration error — please sign out and sign in again.');
+        setPermMsg('Configuration error. Please sign out and sign in again.');
         return;
       }
 
@@ -269,7 +269,7 @@ export default function Home() {
       // again — the next drive is a new trip — and the driver can simply try again.
       setSigningOut(false);
       VehicleTracker.start().catch(() => {});
-      Alert.alert('Could not sign out', 'Something went wrong while saving your trip. You are still signed in — please try again.');
+      Alert.alert('Could not sign out', 'Something went wrong while saving your trip. You are still signed in. Please try again.');
     } finally {
       setSigningOutUi(false);
     }
@@ -292,7 +292,7 @@ export default function Home() {
   const manualTrip = useManualTrip();
   const cfg = STATE[uiState];
   const manualSub =
-    uiState === 'tracking' ? 'Recording — on foot or driving — until you press Stop trip.'
+    uiState === 'tracking' ? 'Recording (on foot or driving) until you press Stop trip.'
       : uiState === 'idle' || uiState === 'night' ? 'Press Start trip when you begin. Nothing is recorded until you do.'
         : null;
   const subText = uiState === 'blocked'
@@ -302,7 +302,7 @@ export default function Home() {
   const initials = (user?.name ?? 'D').split(' ').slice(0, 2).map(n => n[0]).join('').toUpperCase();
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   const queued = status?.queued ?? 0;
-  const speed = uiState === 'tracking' && lastFix ? `${Math.round(lastFix.speedKmh)} km/h` : '—';
+  const speed = uiState === 'tracking' && lastFix ? `${Math.round(lastFix.speedKmh)} km/h` : '-';
   // Until the course is finished it sits near the top; after, it is a way back in, at the bottom.
   const academyDone = Boolean(loadProgress(user).completedAt);
 
@@ -341,8 +341,8 @@ export default function Home() {
           <FontAwesome name="exclamation-circle" size={16} color={C.amber} />
           <Text style={s.uploadErrText}>
             {uploadError.reason === 'auth_failure'
-              ? 'Sign-in expired — sign out and back in so your trips upload again.'
-              : 'Uploads paused — open the app to sign in again.'}
+              ? 'Sign-in expired. Sign out and back in so your trips upload again.'
+              : 'Uploads paused. Open the app to sign in again.'}
           </Text>
           <TouchableOpacity onPress={() => setUploadError(null)} hitSlop={10} accessibilityLabel="Dismiss">
             <Text style={s.uploadErrDismiss}>✕</Text>

@@ -121,7 +121,7 @@ export function dayLabel(iso: string): string {
 }
 
 export function money(amount: number | null, currency: string | null): string {
-  if (amount === null || amount === undefined) return '—';
+  if (amount === null || amount === undefined) return '-';
   try {
     if (currency) return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 2 }).format(amount);
   } catch { /* not an ISO code — fall through to plain */ }

@@ -97,7 +97,7 @@ function mapPlace(raw, origin) {
  */
 async function searchNearby(q) {
   if (!isConfigured()) {
-    throw fail('No Serper API key configured — set SERPER_API_KEY to enable courier search.', 503);
+    throw fail('No Serper API key configured. Set SERPER_API_KEY to enable courier search.', 503);
   }
 
   const key = cacheKey(q);
@@ -110,7 +110,7 @@ async function searchNearby(q) {
   if (b.used >= env.COURIER_DAILY_CALL_CAP) {
     throw fail(
       `Daily courier-search budget reached (${env.COURIER_DAILY_CALL_CAP} calls). ` +
-        'Raise COURIER_DAILY_CALL_CAP if the plan allows more — note the free Serper tier is a one-time allowance, not a monthly reset.',
+        'Raise COURIER_DAILY_CALL_CAP if the plan allows more. Note the free Serper tier is a one-time allowance, not a monthly reset.',
       429,
       { budget: budgetStatus() }
     );
@@ -133,7 +133,7 @@ async function searchNearby(q) {
   }
 
   if (res.status === 401 || res.status === 403) {
-    throw fail('Serper rejected the API key (401/403) — check SERPER_API_KEY.', 502);
+    throw fail('Serper rejected the API key (401/403). Check SERPER_API_KEY.', 502);
   }
   if (res.status === 429) {
     throw fail('Serper rate/credit limit reached for this key.', 429);

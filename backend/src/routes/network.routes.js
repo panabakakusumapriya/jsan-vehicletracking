@@ -56,6 +56,12 @@ router.get('/road-blob/:versionId/:key', ctrl.roadBlob);
 router.get('/versions/:id/road-state', ctrl.versionRoadState);
 // Snapped driven routes across the project, for the map's "Driven tracks" layer.
 router.get('/versions/:id/tracks', ctrl.versionTracks);
+// Driven roads as KML split by functional class (FC1 to FC5): one class, or a zip of them all.
+router.get(
+  '/versions/:id/driven-roads',
+  requireRole('admin', 'manager', 'team_lead'),
+  ctrl.drivenRoadsExport
+);
 router.post('/versions/:id/activate', requireRole('admin', 'manager'), ctrl.activateVersion);
 
 /* ---- who is responsible for which work area ---- */

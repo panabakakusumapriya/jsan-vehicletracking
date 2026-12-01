@@ -62,7 +62,7 @@ async function report(driver, input = {}) {
 
   const ms = endAt - startAt;
   if (ms < RULES.minMs) throw bad('Downtime must be at least a minute long');
-  if (ms > RULES.maxEntryMs) throw bad('One downtime entry can be at most 4 hours — add another for the rest');
+  if (ms > RULES.maxEntryMs) throw bad('One downtime entry can be at most 4 hours. Add another for the rest');
   if (endAt.getTime() > Date.now() + 2 * MIN) throw bad('Downtime cannot end in the future');
   const date = formatDateInZone(startAt, tz);
   if (formatDateInZone(new Date(endAt.getTime() - 1), tz) !== date) throw bad('Downtime has to start and end on the same day');
@@ -89,7 +89,7 @@ async function report(driver, input = {}) {
   const others = await Downtime.find({ driverId: driver._id, status: { $in: LIVE }, startAt: { $gte: new Date(r.from.getTime() - RULES.maxEntryMs), $lt: r.to } }).lean();
   for (const o of others) {
     if (startAt < o.endAt && endAt > o.startAt) {
-      throw bad(`You already reported downtime ${hhmm(o.startAt, tz)}–${hhmm(o.endAt, tz)} — that time is taken`);
+      throw bad(`You already reported downtime ${hhmm(o.startAt, tz)}–${hhmm(o.endAt, tz)}: that time is taken`);
     }
   }
   const dayTotal = others.filter((o) => o.date === date).reduce((a, o) => a + (o.endAt - o.startAt), 0);

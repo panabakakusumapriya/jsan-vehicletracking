@@ -46,7 +46,7 @@ export function HourlyChart({ hours }: { hours: WeatherHour[] }) {
         role="img" aria-label="Hourly forecast: temperature, rain, wind and visibility">
         {hours.map((h, i) => (
           <g key={h.dt} opacity={h.past ? 0.42 : 1}>
-            <title>{`${h.at} · ${h.description}${h.reasons.length ? ` — ${h.reasons.join(', ')}` : ''}`}</title>
+            <title>{`${h.at} · ${h.description}${h.reasons.length ? ` · ${h.reasons.join(', ')}` : ''}`}</title>
             {/* risk band */}
             <rect x={i * COL + 1} y={0} width={COL - 2} height={5} rx={2} fill={RISK_HEX[h.risk]} opacity={h.risk === 'clear' ? 0.35 : 0.95} />
             {i % 2 === 0 && <rect x={i * COL} y={8} width={COL} height={TOP + CHART + ROWS - 8} fill="var(--panel-2)" opacity={0.55} />}
@@ -93,12 +93,12 @@ export function HourlyChart({ hours }: { hours: WeatherHour[] }) {
             <text x={x(i)} y={TOP + CHART + 32} textAnchor="middle" fontSize={10}
               fill={(h.gustKmh ?? 0) >= 60 ? RISK_HEX.unsafe : (h.gustKmh ?? h.windKmh ?? 0) >= 40 ? RISK_HEX.caution : 'var(--text-2)'}
               fontWeight={600}>
-              <title>{`${compass(h.windDirDeg)} wind ${h.windKmh ?? '—'} km/h, gusts ${h.gustKmh ?? '—'} km/h`}</title>
-              {h.windKmh ?? '—'}{h.gustKmh && h.windKmh != null && h.gustKmh > h.windKmh ? `/${h.gustKmh}` : ''}
+              <title>{`${compass(h.windDirDeg)} wind ${h.windKmh ?? '-'} km/h, gusts ${h.gustKmh ?? '-'} km/h`}</title>
+              {h.windKmh ?? '-'}{h.gustKmh && h.windKmh != null && h.gustKmh > h.windKmh ? `/${h.gustKmh}` : ''}
             </text>
             <text x={x(i)} y={TOP + CHART + 47} textAnchor="middle" fontSize={10}
               fill={h.visibilityKm != null && h.visibilityKm < 1 ? RISK_HEX.unsafe : h.visibilityKm != null && h.visibilityKm < 4 ? RISK_HEX.caution : 'var(--muted)'}>
-              {h.visibilityKm == null ? '—' : h.visibilityKm >= 20 ? '20+' : h.visibilityKm.toFixed(h.visibilityKm < 10 ? 1 : 0)}
+              {h.visibilityKm == null ? '-' : h.visibilityKm >= 20 ? '20+' : h.visibilityKm.toFixed(h.visibilityKm < 10 ? 1 : 0)}
             </text>
           </g>
         ))}

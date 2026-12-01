@@ -250,15 +250,15 @@ export function SsdsDailyReports() {
                 {filteredReports.map(r => (
                   <tr key={r._id}>
                     {canEdit && <td><input type="checkbox" checked={selected.has(r._id)} onChange={() => toggleSelect(r._id)} /></td>}
-                    <td>{r.driverName || '—'}</td>
-                    <td>{r.driverEmail || '—'}</td>
-                    <td>{r.vid || '—'}</td>
+                    <td>{r.driverName || '-'}</td>
+                    <td>{r.driverEmail || '-'}</td>
+                    <td>{r.vid || '-'}</td>
                     <td><span className={`badge ${r.projectName ? 'blue' : 'gray'}`}>{r.projectName || 'Unassigned'}</span></td>
-                    <td><span className={`badge ${r.reportType === 'BOD' ? 'blue' : r.reportType === 'EOD' ? 'green' : 'yellow'}`}>{r.reportType || '—'}</span></td>
-                    <td>{r.map || '—'}</td>
-                    <td>{r.kmsDone ?? '—'}</td>
-                    <td>{r.status || '—'}</td>
-                    <td>{r.submittedAt ? new Date(r.submittedAt).toLocaleString() : '—'}</td>
+                    <td><span className={`badge ${r.reportType === 'BOD' ? 'blue' : r.reportType === 'EOD' ? 'green' : 'yellow'}`}>{r.reportType || '-'}</span></td>
+                    <td>{r.map || '-'}</td>
+                    <td>{r.kmsDone ?? '-'}</td>
+                    <td>{r.status || '-'}</td>
+                    <td>{r.submittedAt ? new Date(r.submittedAt).toLocaleString() : '-'}</td>
                     {canEdit && (
                       <td>
                         <div style={{ display: 'flex', gap: 4 }}>
@@ -290,8 +290,8 @@ export function SsdsDailyReports() {
             <tbody>
               {mapAssignments.map(m => (
                 <tr key={m._id}>
-                  <td>{m['Mail ID'] || m.email || '—'}</td>
-                  <td>{(m.maps || [m.mapName]).filter(Boolean).join(', ') || '—'}</td>
+                  <td>{m['Mail ID'] || m.email || '-'}</td>
+                  <td>{(m.maps || [m.mapName]).filter(Boolean).join(', ') || '-'}</td>
                 </tr>
               ))}
               {mapAssignments.length === 0 && (

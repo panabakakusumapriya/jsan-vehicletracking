@@ -167,7 +167,7 @@ export function Drivers() {
           <PageIcon name="users" />Drivers
         </h1>
 
-        <div className="dr-stats" role="group" aria-label="Driver counts — click one to filter">
+        <div className="dr-stats" role="group" aria-label="Driver counts. Click one to filter">
           <button type="button" className={`dr-stat${!statusFilter && !assetFilter ? ' on' : ''}`}
             onClick={() => { setStatusFilter(''); setAssetFilter(''); }} title="Every driver matching the filters">
             <b>{inScope.length}</b> Total
@@ -177,7 +177,7 @@ export function Drivers() {
             <b>{active}</b> Active
           </button>
           <button type="button" className={`dr-stat red${statusFilter === 'inactive' ? ' on' : ''}`}
-            onClick={() => pickStatus('inactive')} title="Exited — cannot sign in; their vehicle and phone were released">
+            onClick={() => pickStatus('inactive')} title="Exited: cannot sign in; their vehicle and phone were released">
             <b>{inactive}</b> Exited
           </button>
           <span className="dr-sep" aria-hidden="true" />
@@ -215,7 +215,7 @@ export function Drivers() {
           </select>
           {anyFilter && <button type="button" className="cov-link" onClick={clearAll}>Clear</button>}
           {/* The Driver Academy page: the link to hand to drivers, with a copy button. */}
-          <a className="btn-ghost" href="/academy" target="_blank" rel="noreferrer" title="Driver Academy — the course link to give your drivers" style={{ textDecoration: 'none', whiteSpace: 'nowrap' }}>🎓 Academy link</a>
+          <a className="btn-ghost" href="/academy" target="_blank" rel="noreferrer" title="Driver Academy: the course link to give your drivers" style={{ textDecoration: 'none', whiteSpace: 'nowrap' }}>🎓 Academy link</a>
           <button className="btn dr-add" onClick={() => setShowAdd(true)}>+ Add driver</button>
         </div>
       </div>
@@ -264,7 +264,7 @@ export function Drivers() {
               <th>Currency</th>
               <th>Language</th>
               <th>Timezone</th>
-              <th title="The in-app Driver Academy — how to use the app, shown after first login">Academy</th>
+              <th title="The in-app Driver Academy: how to use the app, shown after first login">Academy</th>
               <th className="sticky-col sr-2">Status</th>
               <th></th>
             </tr>
@@ -323,7 +323,7 @@ export function Drivers() {
                     ) : (d.academy?.lessons?.length ?? 0) > 0 ? (
                       <span className="badge amber" title="Started, not finished">{d.academy!.lessons!.length} of 6</span>
                     ) : d.academy?.skippedAt ? (
-                      <span className="badge gray" title={`Skipped ${new Date(d.academy.skippedAt).toLocaleDateString()} — still on their Home screen`}>Skipped</span>
+                      <span className="badge gray" title={`Skipped ${new Date(d.academy.skippedAt).toLocaleDateString()}, still on their Home screen`}>Skipped</span>
                     ) : <M />}
                   </td>
                   {/*
@@ -357,7 +357,7 @@ export function Drivers() {
               );
             })}
             {drivers.length === 0 && (
-              <tr><td colSpan={30} style={{ textAlign: 'center', padding: '40px 24px', color: 'var(--muted)' }}>No drivers yet — add one to get started.</td></tr>
+              <tr><td colSpan={30} style={{ textAlign: 'center', padding: '40px 24px', color: 'var(--muted)' }}>No drivers yet. Add one to get started.</td></tr>
             )}
             {drivers.length > 0 && filtered.length === 0 && (
               <tr><td colSpan={30} style={{ textAlign: 'center', padding: '40px 24px', color: 'var(--muted)' }}>No driver matches these filters.</td></tr>
@@ -396,7 +396,7 @@ export function Drivers() {
   );
 }
 
-function M() { return <span style={{ color: 'var(--muted)' }}>—</span>; }
+function M() { return <span style={{ color: 'var(--muted)' }}>-</span>; }
 
 /** Populated refs come back as objects; fall back to nothing rather than a raw id. */
 const idOf = (ref: unknown): string =>
@@ -495,7 +495,7 @@ function AssetPicker<T extends { _id: string }>({
               }}
             >
               <input type="checkbox" checked={checked} onChange={() => handleToggle(it)} />
-              <span style={{ flex: 1, fontFamily: 'monospace' }}>{label(it)}</span>
+              <span style={{ flex: 1, fontVariantNumeric: 'tabular-nums' }}>{label(it)}</span>
               {checked && it._id === activeId && <span className="badge green" style={{ fontSize: 9.5 }}>Active</span>}
               {holder && !checked && <span className="badge amber" style={{ fontSize: 9.5 }}>held by {holder}</span>}
             </label>
@@ -525,21 +525,21 @@ function ProjectField({ isAdmin, projectId, setProjectId, projectOptions, ownPro
       return (
         <input
           className="input" disabled readOnly
-          value={ownProjects[0]?.name || '— no project assigned to your account —'}
+          value={ownProjects[0]?.name || 'No project assigned to your account'}
           style={{ background: 'var(--panel-2)', color: 'var(--muted)' }}
         />
       );
     }
     return (
       <select className="input" value={projectId} onChange={e => setProjectId(e.target.value)}>
-        <option value="">— Select one of your projects —</option>
+        <option value="">Select one of your projects</option>
         {ownProjects.map(p => <option key={p._id} value={p._id}>{p.name}</option>)}
       </select>
     );
   }
   return (
     <select className="input" value={projectId} onChange={e => setProjectId(e.target.value)}>
-      <option value="">{required ? '— Select project —' : '— None assigned yet —'}</option>
+      <option value="">{required ? 'Select project' : 'None assigned yet'}</option>
       {projectOptions.map(p => <option key={p._id} value={p._id}>{p.name}</option>)}
     </select>
   );
@@ -575,7 +575,7 @@ function AddDriver({ vehicles, devices, managers, teamLeads, isAdmin, canAssignT
     if (!form.password.trim()) { setError('Password is required'); return; }
     if (form.driverId && existingDriverIds.has(form.driverId.trim())) { setError('Driver ID already exists. Please use a unique Driver ID.'); return; }
     if (isAdmin && !projectId) { setError('Please select a project'); return; }
-    if (!isAdmin && !ownProjects.length) { setError('Your account has no project assigned — ask an admin to fix that before adding drivers.'); return; }
+    if (!isAdmin && !ownProjects.length) { setError('Your account has no project assigned. Ask an admin to fix that before adding drivers.'); return; }
     if (!isAdmin && ownProjects.length > 1 && !projectId) { setError('Please select which of your projects this driver belongs to'); return; }
     setError(null); setBusy(true);
     try {
@@ -676,7 +676,7 @@ function AddDriver({ vehicles, devices, managers, teamLeads, isAdmin, canAssignT
         {isAdmin && (
           <F label="Manager">
             <select className="input" value={form.managerId} onChange={e => set('managerId', e.target.value)}>
-              <option value="">— Unassigned —</option>
+              <option value="">Unassigned</option>
               {managers.map(m => <option key={m._id} value={m._id}>{m.name} ({m.email})</option>)}
             </select>
           </F>
@@ -684,7 +684,7 @@ function AddDriver({ vehicles, devices, managers, teamLeads, isAdmin, canAssignT
         {canAssignTeamLead && (
           <F label="Team Lead">
             <select className="input" value={form.teamLeadId} onChange={e => set('teamLeadId', e.target.value)}>
-              <option value="">— None —</option>
+              <option value="">None</option>
               {teamLeads.map(t => <option key={t._id} value={t._id}>{t.name} ({t.email})</option>)}
             </select>
           </F>
@@ -897,7 +897,7 @@ function EditDriver({ driver, vehicles, devices, managers, teamLeads, isAdmin, c
         {isAdmin && (
           <F label="Manager">
             <select className="input" value={form.managerId} onChange={e => set('managerId', e.target.value)}>
-              <option value="">— Unassigned —</option>
+              <option value="">Unassigned</option>
               {managers.map(m => <option key={m._id} value={m._id}>{m.name} ({m.email})</option>)}
             </select>
           </F>
@@ -905,7 +905,7 @@ function EditDriver({ driver, vehicles, devices, managers, teamLeads, isAdmin, c
         {canAssignTeamLead && (
           <F label="Team Lead">
             <select className="input" value={form.teamLeadId} onChange={e => set('teamLeadId', e.target.value)}>
-              <option value="">— None —</option>
+              <option value="">None</option>
               {teamLeads.map(t => <option key={t._id} value={t._id}>{t.name} ({t.email})</option>)}
             </select>
           </F>
@@ -920,7 +920,7 @@ function EditDriver({ driver, vehicles, devices, managers, teamLeads, isAdmin, c
             activeId={activeVehicleId}
           />
           <p style={{ fontSize: 11, color: 'var(--muted)', margin: '6px 0 0', lineHeight: 1.5 }}>
-            A driver can hold more than one. The most recently assigned is marked <b>Active</b> — that's the one live trip tracking uses.
+            A driver can hold more than one. The most recently assigned is marked <b>Active</b>. That's the one live trip tracking uses.
           </p>
         </F>
         <F label={`Mobile devices${mobileIds.length ? ` · ${mobileIds.length} selected` : ''}`}>

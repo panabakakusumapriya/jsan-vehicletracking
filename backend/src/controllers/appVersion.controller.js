@@ -118,7 +118,7 @@ exports.update = asyncHandler(async (req, res) => {
 exports.remove = asyncHandler(async (req, res) => {
   const doc = await AppVersion.findById(req.params.id);
   if (!doc) return res.status(404).json({ error: 'Not found' });
-  if (doc.isActive) return res.status(400).json({ error: 'Cannot delete the active required version — deactivate it first' });
+  if (doc.isActive) return res.status(400).json({ error: 'Cannot delete the active required version. Deactivate it first' });
   await doc.deleteOne();
   res.json({ ok: true });
 });

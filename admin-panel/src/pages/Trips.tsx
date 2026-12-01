@@ -14,7 +14,7 @@ import { runExportJob, describeJob } from '../lib/exportJobs';
 import { hm, km, sessionDt, statusBadge, tripMs } from '../lib/format';
 import type { Project, Trip, User } from '../lib/types';
 
-const plate = (v: Trip['vehicleId']) => (typeof v === 'object' && v ? v.plateNumber : '—');
+const plate = (v: Trip['vehicleId']) => (typeof v === 'object' && v ? v.plateNumber : '-');
 
 /** The whole filtered set's figures — /api/trips/merged-summary `totals`, every page at once. */
 interface TripTotals {
@@ -448,7 +448,7 @@ export function Trips() {
         .tdm-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; padding: 4px 0; }
         .tdm-time { color: var(--muted); }
         .tdm-trip { color: var(--text-2); }
-        .tdm-plate { font-family: monospace; font-size: 12px; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 6px; padding: 1px 7px; }
+        .tdm-plate { font-variant-numeric: tabular-nums; font-size: 12px; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 6px; padding: 1px 7px; }
         .tdm-note { color: var(--text-2); font-style: italic; }
         .tdm-row a { font-weight: 600; font-size: 12.5px; }
         /* The expanded block is one row holding a table: it must not light up as a whole. */
@@ -461,7 +461,7 @@ export function Trips() {
       {/* One slim row like Drivers / Vehicles / Mobiles: the title, the page's numbers as chips
           (Active is a filter). Filters and Export on a second short row. */}
       <div className="dr-bar">
-        <h1 className="dr-title" title="One row per driver per day — click a row to see that day's individual trips">
+        <h1 className="dr-title" title="One row per driver per day. Click a row to see that day's individual trips">
           <PageIcon name="route" />Trips
         </h1>
 
@@ -490,10 +490,10 @@ export function Trips() {
           <span className="dr-stat static" title="Distance of every driver-day matching the filters (all pages)">
             <b>{km(totalKm)}</b> Distance
           </span>
-          <span className="dr-stat static blue" title="New customer road driven inside the areas the drivers held — every driver-day matching the filters">
+          <span className="dr-stat static blue" title="New customer road driven inside the areas the drivers held: every driver-day matching the filters">
             <b>{km(assignedUkm)}</b> Assigned UKM
           </span>
-          <span className="dr-stat static amber" title="New customer road driven outside the drivers' assigned areas — every driver-day matching the filters">
+          <span className="dr-stat static amber" title="New customer road driven outside the drivers' assigned areas: every driver-day matching the filters">
             <b>{km(outsideUkm)}</b> Outside UKM
           </span>
           <span className="dr-stat static" title="Fastest recorded speed across the filtered dates">
@@ -603,8 +603,8 @@ export function Trips() {
               <th>Max speed</th>
               <th>First start</th>
               <th>Last end</th>
-              <th title="Every trip's start to end, added up — the time between trips is not counted">Working hours</th>
-              <th title="Markers the driver dropped that day, by colour — open the day to see each one">Markers</th>
+              <th title="Every trip's start to end, added up: the time between trips is not counted">Working hours</th>
+              <th title="Markers the driver dropped that day, by colour. Open the day to see each one">Markers</th>
             </tr>
           </thead>
           <tbody>
@@ -641,11 +641,11 @@ export function Trips() {
                         key={field}
                         style={{ fontWeight: 600, color: field === 'assignedUkm' ? 'var(--brand)' : '#d97706' }}
                         title={(s.splitTrips ?? 0) < s.totalTrips
-                          ? `${s.splitTrips ?? 0} of ${s.totalTrips} trips measured so far — the rest are still being worked out`
+                          ? `${s.splitTrips ?? 0} of ${s.totalTrips} trips measured so far: the rest are still being worked out`
                           : 'All of the day\u2019s trips added up'}
                       >
                         {(s.splitTrips ?? 0) === 0 ? (
-                          <span style={{ color: 'var(--muted)', fontWeight: 400 }}>—</span>
+                          <span style={{ color: 'var(--muted)', fontWeight: 400 }}>-</span>
                         ) : (
                           <>
                             {km(s[field] ?? 0)}
@@ -658,30 +658,30 @@ export function Trips() {
                         two still has a real reading from the recorded half. */}
                     <td title={(s.importedTrips ?? 0) >= s.totalTrips ? 'No GPS was recorded for an imported day, so speed was never measured.' : undefined}>
                       {(s.importedTrips ?? 0) >= s.totalTrips
-                        ? <span style={{ color: 'var(--muted)' }}>—</span>
+                        ? <span style={{ color: 'var(--muted)' }}>-</span>
                         : <>{Math.round(s.maxSpeed)} <span style={{ color: 'var(--muted)', fontSize: 12 }}>km/h</span></>}
                     </td>
                     <td style={{ color: 'var(--muted)', fontSize: 13 }}>{sessionDt(s.firstStart)}</td>
-                    <td style={{ color: 'var(--muted)', fontSize: 13 }}>{s.lastEnd ? sessionDt(s.lastEnd) : '—'}</td>
+                    <td style={{ color: 'var(--muted)', fontSize: 13 }}>{s.lastEnd ? sessionDt(s.lastEnd) : '-'}</td>
                     <td
                       style={{ fontWeight: 700 }}
                       title={(s.importedTrips ?? 0) > 0
-                        ? `Recorded trips only — ${s.importedTrips} imported trip${s.importedTrips === 1 ? ' has' : 's have'} no real start and end times`
+                        ? `Recorded trips only: ${s.importedTrips} imported trip${s.importedTrips === 1 ? ' has' : 's have'} no real start and end times`
                         : s.downtimeMs
                           ? `Trips ${hm(s.tripWorkMs ?? s.workMs)} + downtime ${hm(s.downtimeMs)}`
                           : 'Every trip’s start to end, added up'}
                     >
-                      {(s.importedTrips ?? 0) >= s.totalTrips ? <span style={{ color: 'var(--muted)', fontWeight: 400 }}>—</span> : hm(s.workMs)}
+                      {(s.importedTrips ?? 0) >= s.totalTrips ? <span style={{ color: 'var(--muted)', fontWeight: 400 }}>-</span> : hm(s.workMs)}
                       {s.downtimeMs ? <div style={{ fontSize: 11.5, fontWeight: 500, color: 'var(--muted)' }}>incl. {hm(s.downtimeMs)} downtime</div> : null}
                     </td>
-                    <td title={s.markerCount ? `${s.markerCount} marker${s.markerCount === 1 ? '' : 's'} dropped that day — open the day to see them` : 'No markers that day'}>
+                    <td title={s.markerCount ? `${s.markerCount} marker${s.markerCount === 1 ? '' : 's'} dropped that day. Open the day to see them` : 'No markers that day'}>
                       {s.markerCount ? (
                         <span className="trip-marker-dots">
                           {(s.markerColors ?? []).map((c) => (
                             <span key={c.color}><i style={{ background: c.color }} />{c.count}</span>
                           ))}
                         </span>
-                      ) : <span style={{ color: 'var(--muted)' }}>—</span>}
+                      ) : <span style={{ color: 'var(--muted)' }}>-</span>}
                     </td>
                   </tr>
                   {isOpen && (
@@ -704,7 +704,7 @@ export function Trips() {
                                 <th title="New customer road this trip drove first, inside the areas its driver held">Assigned UKM</th>
                                 <th title="New customer road this trip drove first, outside the driver's areas">Outside UKM</th>
                                 <th title="Snapped distance driven outside the polygons the driver was assigned during the trip">Outside area</th>
-                                <th title="Markers dropped on this trip, by colour — click to list them">Markers</th>
+                                <th title="Markers dropped on this trip, by colour. Click to list them">Markers</th>
                                 <th></th>
                               </tr>
                             </thead>
@@ -734,7 +734,7 @@ export function Trips() {
                                   </td>
                                   <td colSpan={6} style={{ fontSize: 13 }}>
                                     <b>{DOWNTIME_REASON[d.reason] || d.reason}</b>
-                                    {d.note && <span style={{ color: 'var(--text-2)', fontStyle: 'italic' }}> — “{d.note}”</span>}
+                                    {d.note && <span style={{ color: 'var(--text-2)', fontStyle: 'italic' }}>: “{d.note}”</span>}
                                   </td>
                                   <td />
                                   <td />
@@ -749,9 +749,9 @@ export function Trips() {
                                   onMouseLeave={() => setHover(null)}
                                 >
                                   <td style={{ paddingLeft: 48 }}>
-                                    {plate(t.vehicleId) !== '—'
-                                      ? <span style={{ background: 'var(--panel-2)', border: '1px solid var(--line-2)', borderRadius: 6, padding: '2px 8px', fontSize: 12, fontWeight: 600, fontFamily: 'monospace' }}>{plate(t.vehicleId)}</span>
-                                      : <span style={{ color: 'var(--muted)' }}>—</span>
+                                    {plate(t.vehicleId) !== '-'
+                                      ? <span style={{ background: 'var(--panel-2)', border: '1px solid var(--line-2)', borderRadius: 6, padding: '2px 8px', fontSize: 12, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{plate(t.vehicleId)}</span>
+                                      : <span style={{ color: 'var(--muted)' }}>-</span>
                                     }
                                   </td>
                                   <td>
@@ -762,16 +762,16 @@ export function Trips() {
                                       <span
                                         className="badge gray"
                                         style={{ marginLeft: 6 }}
-                                        title="Imported from cleaned GIS data. The distance is measured on the customer's own road geometry, so it is a cleaned figure — but no GPS was recorded, so there is no route to replay."
+                                        title="Imported from cleaned GIS data. The distance is measured on the customer's own road geometry, so it is a cleaned figure, but no GPS was recorded, so there is no route to replay."
                                       >
                                         imported
                                       </span>
                                     )}
                                   </td>
                                   <td style={{ color: 'var(--muted)', fontSize: 13 }}>{sessionDt(t.startedAt)}</td>
-                                  <td style={{ color: 'var(--muted)', fontSize: 13 }}>{t.endedAt ? sessionDt(t.endedAt) : '—'}</td>
+                                  <td style={{ color: 'var(--muted)', fontSize: 13 }}>{t.endedAt ? sessionDt(t.endedAt) : '-'}</td>
                                   <td style={{ fontWeight: 600 }} title={t.importBatchId ? 'Imported: no real start and end times were recorded' : undefined}>
-                                    {t.importBatchId ? <span style={{ color: 'var(--muted)', fontWeight: 400 }}>—</span> : (
+                                    {t.importBatchId ? <span style={{ color: 'var(--muted)', fontWeight: 400 }}>-</span> : (
                                       <>{hm(tripMs(t))}{!t.endedAt && <span style={UNIT}>so far</span>}</>
                                     )}
                                   </td>
@@ -786,7 +786,7 @@ export function Trips() {
                                     }
                                   >
                                     {t.importBatchId ? (
-                                      <span style={{ color: 'var(--muted)' }}>—</span>
+                                      <span style={{ color: 'var(--muted)' }}>-</span>
                                     ) : (
                                       <>
                                         {Math.round(t.maxSpeedKmh)}{' '}
@@ -802,7 +802,7 @@ export function Trips() {
                                     style={{ color: 'var(--muted)' }}
                                     title={
                                       t.importBatchId
-                                        ? 'Imported from cleaned GIS data. No GPS was recorded, so there are no measured fixes — this counts the positions of the roads that day covered, taken from the customer’s own geometry.'
+                                        ? 'Imported from cleaned GIS data. No GPS was recorded, so there are no measured fixes: this counts the positions of the roads that day covered, taken from the customer’s own geometry.'
                                         : undefined
                                     }
                                   >
@@ -818,7 +818,7 @@ export function Trips() {
                                           <span style={{ fontSize: 11, marginLeft: 4 }}>roads</span>
                                         </>
                                       ) : (
-                                        '—'
+                                        '-'
                                       )
                                     ) : (
                                       t.pointCount
@@ -826,14 +826,14 @@ export function Trips() {
                                   </td>
                                   {t.linkUkmNetworkMeters == null ? (
                                     <td colSpan={2} style={{ color: 'var(--muted)' }}
-                                      title={t.status === 'active' ? 'Worked out while the trip runs — first figures about 10 minutes in, then every 10 minutes' : 'Not established yet — this is not zero'}>
-                                      {t.status === 'active' ? 'in a few min' : '—'}
+                                      title={t.status === 'active' ? 'Worked out while the trip runs: first figures about 10 minutes in, then every 10 minutes' : 'Not established yet: this is not zero'}>
+                                      {t.status === 'active' ? 'in a few min' : '-'}
                                     </td>
                                   ) : (
                                     <>
                                       <td style={{ fontWeight: 600, color: 'var(--brand)' }}
                                         title={assignedUkmOf(t) == null ? 'No area was assigned to the driver during this trip'
-                                          : t.status === 'active' ? `So far — the trip is still running; updated every 10 minutes${t.liveMatch?.at ? ` (last ${new Date(t.liveMatch.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})` : ''}, final once it ends`
+                                          : t.status === 'active' ? `So far: the trip is still running; updated every 10 minutes${t.liveMatch?.at ? ` (last ${new Date(t.liveMatch.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})` : ''}, final once it ends`
                                           : 'New customer road driven first, inside the assigned areas'}>
                                         {assignedUkmOf(t) == null ? <span style={{ color: 'var(--muted)', fontWeight: 400 }}>no area</span> : km(assignedUkmOf(t) ?? 0)}
                                         {t.status === 'active' && assignedUkmOf(t) != null && <span style={{ fontSize: 10.5, fontWeight: 600, color: '#059669', marginLeft: 4 }}>so far</span>}
@@ -845,12 +845,12 @@ export function Trips() {
                                     </>
                                   )}
                                   <td style={{ color: (t.outAreaMeters ?? 0) > 0 ? '#d97706' : 'var(--muted)', fontWeight: (t.outAreaMeters ?? 0) > 0 ? 600 : 400 }}>
-                                    {t.outAreaMeters != null ? km(t.outAreaMeters) : '—'}
+                                    {t.outAreaMeters != null ? km(t.outAreaMeters) : '-'}
                                   </td>
                                   <td onClick={e => e.stopPropagation()}>
                                     {(() => {
                                       const mine = (dayMarkers[key] ?? []).filter((m) => tripOfMarker(m, rows ?? [])?._id === t._id);
-                                      if (!mine.length) return <span style={{ color: 'var(--muted)' }}>—</span>;
+                                      if (!mine.length) return <span style={{ color: 'var(--muted)' }}>-</span>;
                                       const on = openMarkers[key] === t._id;
                                       return (
                                         <button type="button" className={`tdm-count${on ? ' on' : ''}`}
@@ -912,7 +912,7 @@ export function Trips() {
                                       {dayDt.length > 0 && ` · ${dayDt.length} downtime`}
                                     </td>
                                     <td title="Total working hours: every trip's start to end, plus the downtime the driver reported">
-                                      {timed.length ? hm(work) : '—'}
+                                      {timed.length ? hm(work) : '-'}
                                       {timed.length > 0 && <span style={UNIT}>working</span>}
                                       {approvedDt > 0 && (
                                         <div style={{ fontSize: 11.5, fontWeight: 500, color: 'var(--muted)' }}>{hm(driving)} driving + {hm(approvedDt)} downtime</div>
@@ -922,11 +922,11 @@ export function Trips() {
                                     <td />
                                     <td />
                                     <td style={{ color: 'var(--brand)' }} title={measured.length < list.length ? `${measured.length} of ${list.length} trips measured so far` : undefined}>
-                                      {measured.length ? km(assignedSum) : '—'}
+                                      {measured.length ? km(assignedSum) : '-'}
                                       {measured.length > 0 && measured.length < list.length && <span style={UNIT}>{measured.length}/{list.length}</span>}
                                     </td>
-                                    <td style={{ color: '#d97706' }}>{measured.length ? km(outsideSum) : '—'}</td>
-                                    <td style={{ color: out > 0 ? '#d97706' : 'var(--muted)' }}>{outList.length ? km(out) : '—'}</td>
+                                    <td style={{ color: '#d97706' }}>{measured.length ? km(outsideSum) : '-'}</td>
+                                    <td style={{ color: out > 0 ? '#d97706' : 'var(--muted)' }}>{outList.length ? km(out) : '-'}</td>
                                     <td />
                                     <td />
                                   </tr>
@@ -971,21 +971,21 @@ export function Trips() {
                                           <td className="tdm-time">{hhmm(m.recordedAt)}</td>
                                           <td><span className="tdm-cat"><img src={pinUrl(m.category?.color)} alt="" width={11} height={15} />{m.category?.name ?? 'Marker'}</span></td>
                                           <td>{trip ? `${hhmm(trip.startedAt)}–${trip.endedAt ? hhmm(trip.endedAt) : 'now'}` : <span className="muted">between trips</span>}</td>
-                                          <td>{m.vehiclePlate ? <span className="tdm-plate">{m.vehiclePlate}</span> : <span className="muted">—</span>}</td>
+                                          <td>{m.vehiclePlate ? <span className="tdm-plate">{m.vehiclePlate}</span> : <span className="muted">-</span>}</td>
                                           <td className="tdm-note">
                                             {m.reason || m.note
-                                              ? <>{m.reason && <b>{m.reason}</b>}{m.reason && m.note ? ' — ' : ''}{m.note}</>
-                                              : <span className="muted">—</span>}
+                                              ? <>{m.reason && <b>{m.reason}</b>}{m.reason && m.note ? ' · ' : ''}{m.note}</>
+                                              : <span className="muted">-</span>}
                                           </td>
                                           <td className="tdm-photos">
                                             {(m.photos || []).filter((ph) => ph.url).length
                                               ? (m.photos || []).filter((ph) => ph.url).map((ph, i) => (
-                                                <a key={ph.key} href={ph.url} target="_blank" rel="noreferrer" title={`Photo ${i + 1} — open full size`}>
+                                                <a key={ph.key} href={ph.url} target="_blank" rel="noreferrer" title={`Photo ${i + 1}: open full size`}>
                                                   <img src={ph.url} alt={`Photo ${i + 1}`} loading="lazy" width={34} height={34}
                                                     style={{ objectFit: 'cover', borderRadius: 6, border: '1px solid var(--line-2)', marginRight: 4, verticalAlign: 'middle' }} />
                                                 </a>
                                               ))
-                                              : <span className="muted">—</span>}
+                                              : <span className="muted">-</span>}
                                           </td>
                                           <td className="tdm-links">
                                             {trip && (

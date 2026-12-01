@@ -176,7 +176,7 @@ export function PwaBanner() {
         <div className="pwa-banner-text">
           <strong>Get alerted when a driver goes offline</strong>
           <span>
-            We'll notify you the moment a vehicle stops reporting — even with this panel closed.
+            We'll notify you the moment a vehicle stops reporting, even with this panel closed.
           </span>
         </div>
         <div className="pwa-banner-actions">

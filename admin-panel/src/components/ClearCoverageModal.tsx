@@ -104,7 +104,7 @@ export function ClearCoverageModal({
       <div className="cov-issue warn" style={{ marginTop: 14 }}>
         {selectedDriver ? (
           <>
-            Clearing removes <b>{targetName}</b>'s driven data only — their roads go back to "to drive":
+            Clearing removes <b>{targetName}</b>'s driven data only. Their roads go back to "to drive":
             <ul className="clear-list">
               <li>their credit for these roads is removed from their trips;</li>
               <li>other drivers' coverage in this area is <b>not</b> affected;</li>
@@ -113,11 +113,11 @@ export function ClearCoverageModal({
           </>
         ) : (
           <>
-            Clearing puts the whole area back to <b>0% — every road "to drive"</b>:
+            Clearing puts the whole area back to <b>0%: every road "to drive"</b>:
             <ul className="clear-list">
               <li>on this map and on the driver's phone (within a few minutes);</li>
               <li>the credit those drivers had for these roads is removed from their trips;</li>
-              <li>anything driven before now will <b>not</b> count again — the area has to be driven afresh.</li>
+              <li>anything driven before now will <b>not</b> count again: the area has to be driven afresh.</li>
             </ul>
           </>
         )}

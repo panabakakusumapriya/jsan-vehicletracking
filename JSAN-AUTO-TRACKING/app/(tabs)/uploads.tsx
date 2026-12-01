@@ -113,24 +113,24 @@ export default function SyncTab() {
     tone = 'ok'; icon = 'check-circle';
     title = 'Everything is synced';
     body = st.tripOpen
-      ? 'A trip is in progress — its points upload by themselves as you drive.'
+      ? 'A trip is in progress: its points upload by themselves as you drive.'
       : 'All your trips and markers are saved on the server.';
   } else if (!st.online) {
     tone = 'warn'; icon = 'wifi';
     title = 'No internet connection';
-    body = 'Nothing is lost — it is saved on this phone and uploads as soon as you have mobile data or Wi-Fi.';
+    body = 'Nothing is lost: it is saved on this phone and uploads as soon as you have mobile data or Wi-Fi.';
   } else if (st.problem === 'auth') {
     tone = 'bad'; icon = 'lock';
     title = 'Your login has expired';
-    body = 'Nothing is lost — it is saved on this phone. Sign out and sign in again, and it will upload.';
+    body = 'Nothing is lost: it is saved on this phone. Sign out and sign in again, and it will upload.';
   } else if (st.problem === 'server' || st.problem === 'network') {
     tone = 'warn'; icon = 'refresh';
     title = 'The server is not answering right now';
-    body = 'Nothing is lost — it is saved on this phone. We keep trying every few seconds.';
+    body = 'Nothing is lost: it is saved on this phone. We keep trying every few seconds.';
   } else {
     title = queued > 0 ? 'Syncing your trips' : 'Syncing your markers';
     body = st.tripOpen
-      ? 'A trip is in progress — its points upload as you drive.'
+      ? 'A trip is in progress: its points upload as you drive.'
       : 'Keep the app open and stay connected until this says everything is synced.';
   }
   const toneColor = { work: C.brand, warn: C.amber, bad: C.red, ok: C.green }[tone];
@@ -172,7 +172,7 @@ export default function SyncTab() {
         <Row icon="road" label="Trip points" value={queued ? `${queued.toLocaleString()} waiting` : 'All synced'} ok={!queued} />
         <Row icon="map-marker" label="Markers" value={markers ? `${markers} waiting` : 'All synced'} ok={!markers} />
         {!!markers && !!markerProblem && <Text style={s.problem}>{markerProblem}</Text>}
-        <Row icon="signal" label="Connection" value={st ? (st.online ? 'Online' : 'Offline') : '—'} ok={!!st?.online} />
+        <Row icon="signal" label="Connection" value={st ? (st.online ? 'Online' : 'Offline') : '-'} ok={!!st?.online} />
         <Row icon="clock-o" label="Last upload" value={st?.lastSuccessAt ? ago(st.lastSuccessAt) : 'Not since the app opened'} ok last />
       </View>
 
@@ -186,7 +186,7 @@ export default function SyncTab() {
         <FontAwesome name="shield" size={14} color={C.muted} />
         <Text style={s.noteText}>
           Before you uninstall the app, change phones or hand this phone to someone else, open this tab and wait until it
-          says everything is synced — anything still on the phone is not on the server yet.
+          says everything is synced: anything still on the phone is not on the server yet.
         </Text>
       </View>
     </ScrollView>

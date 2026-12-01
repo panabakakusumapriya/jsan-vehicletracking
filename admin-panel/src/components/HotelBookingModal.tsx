@@ -224,7 +224,7 @@ export function HotelBookingModal({
       onSaved(r.booking);
     } catch (e) {
       const err = e as ApiError;
-      setError(err.status === 409 ? 'Cannot reinstate — the driver has another stay on those nights now.' : err.message);
+      setError(err.status === 409 ? 'Cannot reinstate: the driver has another stay on those nights now.' : err.message);
       setSaving(false);
     }
   };
@@ -235,7 +235,7 @@ export function HotelBookingModal({
       <div className="hb-section">
         <div className="hb-section-head">
           <span>Driver</span>
-          {profileBusy ? <small>Loading details…</small> : profile && !editing ? <small>Filled in from the driver record — edit if the booking used other details</small> : null}
+          {profileBusy ? <small>Loading details…</small> : profile && !editing ? <small>Filled in from the driver record. Edit if the booking used other details</small> : null}
         </div>
         <div className="form-grid">
           {!editing && (
@@ -267,7 +267,7 @@ export function HotelBookingModal({
       <div className="hb-section">
         <div className="hb-section-head">
           <span>Hotel</span>
-          {initialHotel?.name && !editing ? <small>From your search — change it if you booked somewhere else</small> : null}
+          {initialHotel?.name && !editing ? <small>From your search. Change it if you booked somewhere else</small> : null}
         </div>
         <div className="form-grid">
           <Field label="Hotel name" span><input className="input" value={hotel.name ?? ''} onChange={setH('name')} placeholder="e.g. Hampton Park Motel" /></Field>
@@ -319,7 +319,7 @@ export function HotelBookingModal({
               <span style={overPerDiem ? { color: 'var(--amber)' } : undefined}>
                 {money(Math.round(perNight * 100) / 100, currency || null)} per night
                 {profile?.perDiem != null && ` · per diem ${money(profile.perDiem, currency || null)}`}
-                {overPerDiem && ' — over'}
+                {overPerDiem && ' · over'}
               </span>
             ) : null}
           >

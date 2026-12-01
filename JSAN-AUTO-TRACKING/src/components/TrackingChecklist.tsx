@@ -161,7 +161,7 @@ export function TrackingChecklist({ compact = false }: { compact?: boolean }) {
         <View style={c.summaryRow}>
           <Text style={[c.summary, !allOk && c.labelBad]} numberOfLines={2}>
             {allOk
-              ? `All ${rows.length} checks pass — tracking runs in the background`
+              ? `All ${rows.length} checks pass: tracking runs in the background`
               : `${failing.length} to fix: ${failing.map((r) => r.label).join(', ')}`}
           </Text>
           <Text style={c.view}>View ›</Text>

@@ -28,7 +28,7 @@ function ExportProgressPanel({ p, now }: { p: ExportProgress; now: number }) {
   let detail = '';
   if (p.phase === 'queued') {
     title = p.waiting ? 'Waiting for another export to finish' : 'Starting…';
-    detail = p.waiting ? 'One export is built at a time — yours starts as soon as the one before it is done.' : '';
+    detail = p.waiting ? 'One export is built at a time: yours starts as soon as the one before it is done.' : '';
   } else if (p.phase === 'building') {
     title = 'Building the files on the server';
     pct = p.total ? p.done / p.total : 0;
@@ -36,7 +36,7 @@ function ExportProgressPanel({ p, now }: { p: ExportProgress; now: number }) {
   } else if (p.phase === 'packing') {
     title = 'Packing the zip';
     pct = null;
-    detail = `All ${p.total.toLocaleString()} trips written — compressing and storing the file. Nearly there.`;
+    detail = `All ${p.total.toLocaleString()} trips written: compressing and storing the file. Nearly there.`;
   } else {
     step = 2;
     title = 'Downloading';
@@ -177,7 +177,7 @@ export function MonthlyExportModal({
 
       <p style={{ color: 'var(--muted)', fontSize: 12, margin: '12px 0 0' }}>
         A trip belongs to the month by its local date. A busy month for a large region can take a few
-        minutes and be tens of MB — the time left is shown as it goes, and the download starts by
+        minutes and be tens of MB: the time left is shown as it goes, and the download starts by
         itself (even if you close this window).
       </p>
 

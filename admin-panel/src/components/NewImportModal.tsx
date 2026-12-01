@@ -93,7 +93,7 @@ export function NewImportModal({
   const dropped = (files: File[], then: (zips: File[]) => void) => {
     const zips = zipsIn(files);
     if (!zips.length) {
-      setError('Drop the .zip archives — a shapefile has to be zipped with its sibling files.');
+      setError('Drop the .zip archives: a shapefile has to be zipped with its sibling files.');
       return;
     }
     setError(null);
@@ -183,10 +183,11 @@ export function NewImportModal({
     } catch (e) {
       setProgress(null);
       setBusy(false);
+      const message = e instanceof Error ? e.message : 'The upload failed';
       setError(
-        `${e instanceof Error ? e.message : 'The upload failed'}${
-          jobId ? ' — the import is saved as a draft; open it to retry.' : ''
-        }`
+        jobId
+          ? `${message.replace(/[.!?]?\s*$/, '.')} The import is saved as a draft; open it to retry.`
+          : message
       );
       if (jobId) onStarted(jobId);
     }
@@ -198,7 +199,7 @@ export function NewImportModal({
     <Modal title="New import" onClose={busy ? () => {} : onClose}>
       <p className="cov-sub" style={{ marginTop: 0 }}>
         Pick the customer’s work areas and road network together and they are loaded as one
-        delivery. You can select all the files at once — the roads may be several .zip files, one
+        delivery. You can select all the files at once: the roads may be several .zip files, one
         per road class. No work areas? The zones can be drawn from the roads.
       </p>
 
@@ -239,7 +240,7 @@ export function NewImportModal({
           <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" strokeLinecap="round" />
         </svg>
         <b>Drop the .zip files here</b>
-        <span>or click to choose — they go to the right slot by name</span>
+        <span>or click to choose: they go to the right slot by name</span>
       </div>
 
       <div className="newimp-slots">
@@ -330,7 +331,7 @@ export function NewImportModal({
 
       {files.boundary && files.network.length === 1 && !busy && (
         <button type="button" className="cov-link" style={{ marginTop: 8 }} onClick={swap}>
-          ⇄ Swap — the files are the other way round
+          ⇄ Swap: the files are the other way round
         </button>
       )}
 
@@ -345,7 +346,7 @@ export function NewImportModal({
             />
             <span>
               <b>No work areas? Draw zones from the roads.</b> An outline is drawn round the roads
-              and cut into zones of about this much road each — the same as “Split into zones” on
+              and cut into zones of about this much road each: the same as “Split into zones” on
               the map, so the size can be changed there later.
             </span>
           </label>
@@ -385,7 +386,7 @@ export function NewImportModal({
           ) : (
             <div className="cov-issue warn" style={{ marginTop: 8 }}>
               Roads only: they will be added to the project’s current work areas. To load a new
-              place, choose its work areas too — or tick the box above.
+              place, choose its work areas too, or tick the box above.
             </div>
           )}
         </div>
@@ -394,7 +395,7 @@ export function NewImportModal({
         <label className="cov-toggle" style={{ marginTop: 12 }}>
           <input type="checkbox" checked={keepCurrent} disabled={busy} onChange={(e) => setKeepCurrent(e.target.checked)} />
           <span>
-            <b>Adds to the project — keep the current delivery on the map too.</b> Tick when this is
+            <b>Adds to the project. Keep the current delivery on the map too.</b> Tick when this is
             more ground or another priority (e.g. Vietnam P2 after P1), not a new copy of the same
             roads. Unticked, it replaces the delivery that is active now.
           </span>
@@ -413,7 +414,7 @@ export function NewImportModal({
         <button
           className="btn"
           disabled={busy || (!files.boundary && !files.network.length) || (drawing && !sizeOk)}
-          title={drawing && !sizeOk ? 'Enter the zone size in km — 5 or more' : undefined}
+          title={drawing && !sizeOk ? 'Enter the zone size in km: 5 or more' : undefined}
           onClick={start}
         >
           {busy ? (progress ? 'Uploading…' : 'Starting…') : 'Upload and import'}

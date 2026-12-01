@@ -115,12 +115,12 @@ export function HotelBookingsTab({ reloadKey }: { reloadKey: number }) {
                   <td>
                     <div style={{ fontWeight: 600 }}>{b.driver.name}</div>
                     <div className="muted" style={{ fontSize: 11.5 }}>
-                      {[b.driver.driverCode, b.driver.project].filter(Boolean).join(' · ') || '—'}
+                      {[b.driver.driverCode, b.driver.project].filter(Boolean).join(' · ') || '-'}
                     </div>
                   </td>
                   <td>
                     <div style={{ fontWeight: 600 }}>{b.hotel.name}</div>
-                    <div className="muted" style={{ fontSize: 11.5 }}>{b.hotel.city || b.hotel.address || '—'}</div>
+                    <div className="muted" style={{ fontSize: 11.5 }}>{b.hotel.city || b.hotel.address || '-'}</div>
                   </td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     <div>{dayLabel(b.checkIn)} → {dayLabel(b.checkOut)}</div>
@@ -134,7 +134,7 @@ export function HotelBookingsTab({ reloadKey }: { reloadKey: number }) {
                     {b.costPerNight != null && <div className="muted" style={{ fontSize: 11.5 }}>{money(b.costPerNight, b.currency)} / night</div>}
                   </td>
                   <td>
-                    <div style={{ fontFamily: 'monospace', fontSize: 12 }}>{b.bookingReference || '—'}</div>
+                    <div style={{ fontVariantNumeric: 'tabular-nums', fontSize: 12 }}>{b.bookingReference || '-'}</div>
                     {b.attachments.length > 0 && (
                       <div className="muted" style={{ fontSize: 11.5 }}>📎 {b.attachments.length} file{b.attachments.length === 1 ? '' : 's'}</div>
                     )}
@@ -142,7 +142,7 @@ export function HotelBookingsTab({ reloadKey }: { reloadKey: number }) {
                   <td style={{ fontSize: 12.5 }}>{PAYMENT_LABEL[b.payment] ?? b.payment}</td>
                   <td><span className={`badge ${tag.tone}`}>{tag.text}</span></td>
                   <td className="muted" style={{ fontSize: 12 }}>
-                    {b.bookedByName || '—'}
+                    {b.bookedByName || '-'}
                     <div style={{ fontSize: 11 }}>{new Date(b.createdAt).toLocaleDateString()}</div>
                   </td>
                 </tr>

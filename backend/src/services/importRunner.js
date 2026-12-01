@@ -76,7 +76,7 @@ async function cutDrawnArea(job, version, report, onProgress) {
   } catch (err) {
     // eslint-disable-next-line no-console
     if (!err.status) console.error('[import] drawing zones failed', err);
-    return { error: err.status ? err.message : 'The zones could not be drawn — split the area from the map instead' };
+    return { error: err.status ? err.message : 'The zones could not be drawn. Split the area from the map instead' };
   }
 }
 
@@ -180,7 +180,7 @@ async function runCommit(job) {
 
   if (report.errors.length) {
     throw new Error(
-      `Cannot commit: ${report.errors.length} blocking problem(s) — ${report.errors[0].message}`
+      `Cannot commit: ${report.errors.length} blocking problem(s): ${report.errors[0].message}`
     );
   }
 

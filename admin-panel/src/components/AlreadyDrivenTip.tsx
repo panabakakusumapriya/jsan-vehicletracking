@@ -48,9 +48,9 @@ const day = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
 const REASON: Record<string, string> = {
-  pending: 'Not worked out yet — the trip is still open or waiting to be snapped to roads.',
+  pending: 'Not worked out yet: the trip is still open or waiting to be snapped to roads.',
   failed: 'The route could not be snapped to roads, so there is nothing to compare.',
-  skipped: 'A parked-phone session, not a drive — it counts for nothing.',
+  skipped: 'A parked-phone session, not a drive: it counts for nothing.',
   review: 'Only part of the route could be snapped to roads.',
 };
 
@@ -96,9 +96,9 @@ export function AlreadyDrivenTip({ tripId, x, y }: { tripId: string; x: number; 
         <>
           <div className="ad-head">
             {repeat > 0 ? (
-              <>Already driven before — <b>{km(repeat)}</b> not counted in this trip</>
+              <>Already driven before: <b>{km(repeat)}</b> not counted in this trip</>
             ) : (
-              <>Nothing on this trip had been driven before — all of it counts</>
+              <>Nothing on this trip had been driven before: all of it counts</>
             )}
           </div>
           {(data.rows ?? []).map((r) => (
@@ -119,7 +119,7 @@ export function AlreadyDrivenTip({ tripId, x, y }: { tripId: string; x: number; 
             <div className="ad-row ad-muted">and {data.moreTrips} more earlier drives · {km(data.moreMeters ?? 0)}</div>
           )}
           {(data.clearedMeters ?? 0) > 0 && (
-            <div className="ad-row ad-muted">{km(data.clearedMeters ?? 0)} in an area whose driven data was cleared since — counts for no one</div>
+            <div className="ad-row ad-muted">{km(data.clearedMeters ?? 0)} in an area whose driven data was cleared since: counts for no one</div>
           )}
           <div className="ad-foot">
             This trip earned{' '}

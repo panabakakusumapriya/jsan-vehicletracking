@@ -100,7 +100,7 @@ export function AppHealth() {
   const offline = filteredSummary.length - online - warnings;
 
   const fmt = (iso: string | null) => {
-    if (!iso) return '—';
+    if (!iso) return '-';
     const d = new Date(iso);
     return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
@@ -165,14 +165,14 @@ export function AppHealth() {
                 <tr key={s.driver._id}>
                   <td>{s.driver.name}</td>
                   <td>{s.driver.email}</td>
-                  <td>{s.driver.country || '—'}</td>
-                  <td>{s.driver.project || '—'}</td>
+                  <td>{s.driver.country || '-'}</td>
+                  <td>{s.driver.project || '-'}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>{fmt(s.lastSignIn)}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>{fmt(s.lastSignOut)}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     {s.lastHeartbeat ? (
                       <span title={fmt(s.lastHeartbeat)}>{ago(s.lastHeartbeat)}</span>
-                    ) : '—'}
+                    ) : '-'}
                   </td>
                   <td>
                     <span className={`badge ${STATUS_CONFIG[s.status]?.badge || (s.online ? 'green' : 'gray')}`}>
@@ -213,8 +213,8 @@ export function AppHealth() {
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>{ts.toLocaleDateString()}</td>
                     <td style={{ whiteSpace: 'nowrap' }}>{ts.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>
-                    <td>{(typeof a.driverId === 'object' ? a.driverId.country : a.country) || '—'}</td>
-                    <td>{(typeof a.driverId === 'object' ? a.driverId.project : a.project) || '—'}</td>
+                    <td>{(typeof a.driverId === 'object' ? a.driverId.country : a.country) || '-'}</td>
+                    <td>{(typeof a.driverId === 'object' ? a.driverId.project : a.project) || '-'}</td>
                   </tr>
                 );
               })}

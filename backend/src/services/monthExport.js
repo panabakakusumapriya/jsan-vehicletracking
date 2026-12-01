@@ -153,8 +153,8 @@ async function runMonthJob(job, { dir, bucket }) {
     const raw = wantRaw ? streamWriter(rawPath) : null;
     const clean = wantClean ? streamWriter(cleanPath) : null;
     const desc = `${driverIds.length} drivers, ${trips.length} trips, ${month}. Folders: driver, then day. Built ${new Date().toISOString()}.`;
-    if (raw) await raw.write(kmlHead(`Raw GPS — ${regionLabel} — ${month}`, `As recorded by the phones. ${desc}`, styles(2)));
-    if (clean) await clean.write(kmlHead(`Cleaned roads — ${regionLabel} — ${month}`, `Each trip snapped to the road network. ${desc}`, styles(3)));
+    if (raw) await raw.write(kmlHead(`Raw GPS: ${regionLabel} · ${month}`, `As recorded by the phones. ${desc}`, styles(2)));
+    if (clean) await clean.write(kmlHead(`Cleaned roads: ${regionLabel} · ${month}`, `Each trip snapped to the road network. ${desc}`, styles(3)));
     const both = async (fn) => {
       if (raw) await raw.write(fn('raw'));
       if (clean) await clean.write(fn('clean'));

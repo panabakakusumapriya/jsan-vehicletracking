@@ -60,13 +60,13 @@ export function DriverMyDailyReports() {
           <tbody>
             {reports.map(r => (
               <tr key={r._id}>
-                <td><span className={`badge ${r.reportType === 'BOD' ? 'blue' : r.reportType === 'EOD' ? 'green' : 'yellow'}`}>{r.reportType || '—'}</span></td>
-                <td>{r.vid || '—'}</td>
-                <td>{r.map || '—'}</td>
-                <td>{r.kmsDone ?? '—'}</td>
-                <td>{r.status || '—'}</td>
-                <td style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.notes || ''}>{r.notes || '—'}</td>
-                <td>{r.submittedAt ? new Date(r.submittedAt).toLocaleString() : '—'}</td>
+                <td><span className={`badge ${r.reportType === 'BOD' ? 'blue' : r.reportType === 'EOD' ? 'green' : 'yellow'}`}>{r.reportType || '-'}</span></td>
+                <td>{r.vid || '-'}</td>
+                <td>{r.map || '-'}</td>
+                <td>{r.kmsDone ?? '-'}</td>
+                <td>{r.status || '-'}</td>
+                <td style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.notes || ''}>{r.notes || '-'}</td>
+                <td>{r.submittedAt ? new Date(r.submittedAt).toLocaleString() : '-'}</td>
               </tr>
             ))}
             {reports.length === 0 && (

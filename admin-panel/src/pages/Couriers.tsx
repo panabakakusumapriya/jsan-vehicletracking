@@ -353,7 +353,7 @@ export function Couriers() {
                       </div>
                     </div>
                     <div style={{ color: 'var(--muted)', fontSize: 11, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {p.address ?? '—'}
+                      {p.address ?? '-'}
                     </div>
                     <div style={{ color: 'var(--muted)', fontSize: 11 }}>
                       {p.distanceKm != null ? `${p.distanceKm} km` : ''}

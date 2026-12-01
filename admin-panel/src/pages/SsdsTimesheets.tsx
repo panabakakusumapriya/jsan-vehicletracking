@@ -227,19 +227,19 @@ export function SsdsTimesheets() {
             {filtered.map(t => (
               <tr key={t._id}>
                 {canEdit && <td><input type="checkbox" checked={selected.has(t._id)} onChange={() => toggleSelect(t._id)} /></td>}
-                <td>{t['Driver Name'] || '—'}</td>
-                <td>{t['Date'] || '—'}</td>
-                <td>{t['Mail ID'] || '—'}</td>
-                <td>{t['Country'] || '—'}</td>
+                <td>{t['Driver Name'] || '-'}</td>
+                <td>{t['Date'] || '-'}</td>
+                <td>{t['Mail ID'] || '-'}</td>
+                <td>{t['Country'] || '-'}</td>
                 <td><span className={`badge ${t.projectName ? 'blue' : 'gray'}`}>{t.projectName || 'Unassigned'}</span></td>
-                <td>{t['Actual Hours'] || '—'}</td>
+                <td>{t['Actual Hours'] || '-'}</td>
                 <td>
                   <span className={`badge ${t['Status'] === 'Correct' ? 'green' : t['Status'] === 'Mismatched' ? 'red' : 'yellow'}`}>
-                    {t['Status'] || '—'}
+                    {t['Status'] || '-'}
                   </span>
                 </td>
-                <td style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={t['Comments'] || ''}>{t['Comments'] || '—'}</td>
-                <td>{t['Last Updated'] || '—'}</td>
+                <td style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={t['Comments'] || ''}>{t['Comments'] || '-'}</td>
+                <td>{t['Last Updated'] || '-'}</td>
                 {canEdit && (
                   <td>
                     <div style={{ display: 'flex', gap: 4 }}>

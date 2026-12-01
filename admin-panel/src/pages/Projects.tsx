@@ -70,14 +70,14 @@ export function Projects() {
             {projects.map((p) => (
               <tr key={p._id}>
                 <td style={{ fontWeight: 600 }}>{p.name}</td>
-                <td style={{ fontFamily: 'monospace', fontSize: 12 }}>{p.code || '—'}</td>
-                <td>{p.country || '—'}</td>
+                <td style={{ fontVariantNumeric: 'tabular-nums', fontSize: 12 }}>{p.code || '-'}</td>
+                <td>{p.country || '-'}</td>
                 <td style={{ fontSize: 12 }}>
                   {p.coverageScopeId
-                    ? <span style={{ fontFamily: 'monospace' }}>{p.coverageScopeId}</span>
+                    ? <span style={{ fontVariantNumeric: 'tabular-nums' }}>{p.coverageScopeId}</span>
                     : <span style={{ color: 'var(--muted)' }} title="Shares the fleet-wide default scope: deduplicates against every other project">shared default</span>}
                   {p.coverageCycleId && (
-                    <span style={{ color: 'var(--muted)', fontFamily: 'monospace' }}> · {p.coverageCycleId}</span>
+                    <span style={{ color: 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}> · {p.coverageCycleId}</span>
                   )}
                 </td>
                 <td style={{ fontSize: 12 }}>
@@ -87,7 +87,7 @@ export function Projects() {
                 </td>
                 <td style={{ fontSize: 12 }}>
                   {p.tripMode === 'manual'
-                    ? <span style={{ color: 'var(--muted)' }} title="Manual trips end only when the driver presses Stop trip">—</span>
+                    ? <span style={{ color: 'var(--muted)' }} title="Manual trips end only when the driver presses Stop trip">-</span>
                     : typeof p.tripEndAfterMinutes === 'number'
                       ? <span>{p.tripEndAfterMinutes} min</span>
                       : <span style={{ color: 'var(--muted)' }} title="Uses the app default">10 min · default</span>}
@@ -100,7 +100,7 @@ export function Projects() {
               </tr>
             ))}
             {projects.length === 0 && (
-              <tr><td colSpan={8} style={{ textAlign: 'center', padding: '40px 24px', color: 'var(--muted)' }}>No projects yet — add one to get started.</td></tr>
+              <tr><td colSpan={8} style={{ textAlign: 'center', padding: '40px 24px', color: 'var(--muted)' }}>No projects yet. Add one to get started.</td></tr>
             )}
           </tbody>
         </table>
@@ -192,7 +192,7 @@ function ProjectForm({ project, onClose, onSaved }: { project?: Project; onClose
         <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 4, lineHeight: 1.5 }}>
           Projects that share a scope share one coverage history: a road first driven under another
           project in the same scope earns <b>no</b> UKM here. Leave this empty unless this project's
-          coverage must be counted <b>separately</b> — a different customer, or a deliberately
+          coverage must be counted <b>separately</b>: a different customer, or a deliberately
           repeated capture. Giving a project its own scope creates duplicate billable road by
           definition, and only affects trips recorded from now on.
         </div>
@@ -235,7 +235,7 @@ function ProjectForm({ project, onClose, onSaved }: { project?: Project; onClose
 
         <div style={{ fontSize: 11.5, color: 'var(--muted)', margin: '12px 0 8px', lineHeight: 1.5 }}>
           Sign-out is shown on the Dashboard tab. Turning it off keeps a driver signed in on a
-          handset that stays with the vehicle — they cannot end the session themselves, so
+          handset that stays with the vehicle: they cannot end the session themselves, so
           tracking is not left switched off between shifts. An admin can still deactivate the
           user, which signs them out on their next request.
         </div>
@@ -252,14 +252,14 @@ function ProjectForm({ project, onClose, onSaved }: { project?: Project; onClose
       <div className="field">
         <label>Trip recording</label>
         <select className="input" value={form.tripMode} onChange={(e) => set('tripMode', e.target.value)}>
-          <option value="auto">Automatic — trips start and stop by themselves (vehicles)</option>
-          <option value="manual">Manual — the driver presses Start trip and Stop trip (on foot or in a vehicle)</option>
+          <option value="auto">Automatic: trips start and stop by themselves (vehicles)</option>
+          <option value="manual">Manual: the driver presses Start trip and Stop trip (on foot or in a vehicle)</option>
         </select>
         <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 4, lineHeight: 1.5 }}>
           {form.tripMode === 'manual' ? (
             <>
               The app shows a <b>Start trip</b> button. Everything from Start to <b>Stop trip</b> is
-              recorded, <b>walking included</b> — use this for crews who collect on foot. Nothing
+              recorded, <b>walking included</b>. Use this for crews who collect on foot. Nothing
               is recorded until the driver presses Start, and a trip only ends when they press
               Stop (or sign out), so the stop timeout below does not apply. Needs app version
               1.0.28 or later; older apps keep recording automatically.
@@ -294,7 +294,7 @@ function ProjectForm({ project, onClose, onSaved }: { project?: Project; onClose
           How long a vehicle must sit still before its trip is ended and the driver goes idle.
           Leave empty for the app default of <b>10 minutes</b>, which is sized to survive traffic
           signals. Set <b>3</b> for a project whose crews park at each site and want the trip
-          closed promptly — but note that any genuine halt longer than this splits one drive into
+          closed promptly, but note that any genuine halt longer than this splits one drive into
           two trips. Changes reach handsets within about two minutes; no app update needed.
         </div>
       </div>
@@ -303,8 +303,8 @@ function ProjectForm({ project, onClose, onSaved }: { project?: Project; onClose
         <div className="field">
           <label>Status</label>
           <select className="input" value={form.active ? 'active' : 'inactive'} onChange={(e) => setForm((f) => ({ ...f, active: e.target.value === 'active' }))}>
-            <option value="active">Active — selectable when creating users</option>
-            <option value="inactive">Inactive — hidden from new assignments</option>
+            <option value="active">Active: selectable when creating users</option>
+            <option value="inactive">Inactive: hidden from new assignments</option>
           </select>
         </div>
       )}

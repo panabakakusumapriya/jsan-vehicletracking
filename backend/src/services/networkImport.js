@@ -489,7 +489,7 @@ async function extractLayer(job, kind, { reuse = false } = {}) {
   if (!fs.existsSync(zipPath)) {
     if (!file.fileId) {
       throw new Error(
-        `The uploaded ${kind} archive is no longer available — it predates durable storage, so please re-upload it`
+        `The uploaded ${kind} archive is no longer available: it predates durable storage, so please re-upload it`
       );
     }
     ensureDir(IMPORT_DIR);
@@ -590,7 +590,7 @@ async function extractJob(job) {
   if (job.files?.network?.name) layers.network = await extractLayer(job, 'network');
 
   if (!layers.boundary && !layers.network) {
-    throw new Error('No archive uploaded — add the work-area or road-network .zip');
+    throw new Error('No archive uploaded. Add the work-area or road-network .zip');
   }
   return layers;
 }
@@ -645,7 +645,7 @@ async function resolveRoadsOnlyTarget(job) {
 
   if (!version) {
     throw new Error(
-      'No active network for this project. Upload the work-area archive too, so the roads have areas to belong to — or, if the customer sent no polygons, tick "Draw zones from the roads".'
+      'No active network for this project. Upload the work-area archive too, so the roads have areas to belong to, or, if the customer sent no polygons, tick "Draw zones from the roads".'
     );
   }
   const areaCount = await WorkArea.countDocuments({ networkVersionId: version._id });
@@ -655,7 +655,7 @@ async function resolveRoadsOnlyTarget(job) {
   const linkCount = await RoadLink.countDocuments({ networkVersionId: version._id });
   if (linkCount > 0) {
     throw new Error(
-      `The active network already has ${linkCount.toLocaleString()} road links. Upload both archives to create a new version instead of replacing them — or, if the customer sent no polygons, tick "Draw zones from the roads".`
+      `The active network already has ${linkCount.toLocaleString()} road links. Upload both archives to create a new version instead of replacing them, or, if the customer sent no polygons, tick "Draw zones from the roads".`
     );
   }
   return version;
@@ -876,7 +876,7 @@ async function buildReport(job, layers, onProgress = () => {}, deps = {}) {
       code: 'CONFLICTING_AREA_CODE',
       message:
         `${conflictingCodes.length} of those repeats disagree with each other on size, priority or ` +
-        `shape, e.g. ${conflictingCodes.slice(0, 3).join(', ')}. The first was kept — check these ` +
+        `shape, e.g. ${conflictingCodes.slice(0, 3).join(', ')}. The first was kept. Check these ` +
         `against the source if the band or area matters.`,
     });
   }
@@ -1091,7 +1091,7 @@ async function buildReport(job, layers, onProgress = () => {}, deps = {}) {
           code: 'MIXED_ROAD_PRIORITY',
           message:
             `The roads' ${roadPriorityField} column holds several bands (` +
-            `${bands.map(([p, n]) => `P${p}: ${n.toLocaleString('en')} roads`).join(', ')}), and a zone has one — ` +
+            `${bands.map(([p, n]) => `P${p}: ${n.toLocaleString('en')} roads`).join(', ')}), and a zone has one: ` +
             'the zones are left at P0. Load each band as its own delivery to keep them apart.',
         });
       }
@@ -1185,7 +1185,7 @@ async function buildReport(job, layers, onProgress = () => {}, deps = {}) {
         `${repeatedIds} repeated link id(s) were skipped, e.g. ` +
         `${duplicateLinkIds.slice(0, 3).join(', ')}. A link id is the ledger's key, so the first ` +
         `occurrence was kept and its length counted once. Where the repeats are different ` +
-        `geometry — a road split in two upstream — only the first piece is in the target.`,
+        `geometry (a road split in two upstream): only the first piece is in the target.`,
     });
   }
   if (duplicateShapes) {
@@ -1207,7 +1207,7 @@ async function buildReport(job, layers, onProgress = () => {}, deps = {}) {
   if (orphanLinks && totalMeters > 0) {
     warnings.push({
       code: 'ORPHAN_LINKS',
-      message: `${orphanLinks} link(s) (${(orphanMeters / 1000).toFixed(1)} km, ${((orphanMeters / totalMeters) * 100).toFixed(1)}%) fall outside every work area — boundary-clipping slivers. They are imported either way; the toggle decides whether they count toward the project total.`,
+      message: `${orphanLinks} link(s) (${(orphanMeters / 1000).toFixed(1)} km, ${((orphanMeters / totalMeters) * 100).toFixed(1)}%) fall outside every work area: boundary-clipping slivers. They are imported either way; the toggle decides whether they count toward the project total.`,
     });
   }
   if (linkCount > 0 && unnamedLinks / linkCount > 0.1) {

@@ -864,7 +864,7 @@ export default function MapScreen() {
       // "no trips found" empty state - a 401 or a 500 looked exactly like an idle driver.
       // A dead token (session superseded, or expiry) must READ as one — not as a generic
       // network hiccup the driver keeps waiting out.
-      if (res.status === 401) throw new Error('Session expired — sign out and sign in again.');
+      if (res.status === 401) throw new Error('Session expired. Sign out and sign in again.');
       if (!res.ok) throw new Error(`Session request failed (${res.status})`);
       const data: { trip: Trip | null; points: Point[] } = await res.json();
       setTrip(data.trip ?? null);
@@ -1328,7 +1328,7 @@ export default function MapScreen() {
     placingRef.current = false;
     startFollowing(followRef.current, followRef.current.lastPan);
     syncFollowUi();
-    if (!pos) { setMarkerNote('No GPS position yet — cannot drop a marker.'); return; }
+    if (!pos) { setMarkerNote('No GPS position yet: cannot drop a marker.'); return; }
     // The spot is chosen; now the reason and a photo (MarkerDetailsSheet), then the drop.
     setDetailsFor({ cat, pos });
   }, [placing, syncFollowUi]);
@@ -1767,7 +1767,7 @@ export default function MapScreen() {
     // Holding no polygon is a working state, not a fault: plenty of shifts are ordinary driving
     // with nothing to cover. Saying "none allocated to you yet" made it read as a setup problem
     // the driver was expected to chase, when the right answer is "drive; it is being recorded".
-    if (freeDrive) return 'Free drive — no area assigned. Your route is still being recorded.';
+    if (freeDrive) return 'Free drive: no area assigned. Your route is still being recorded.';
     return 'No work areas allocated to you yet';
   })();
 
@@ -1901,7 +1901,7 @@ export default function MapScreen() {
             the camera back to the vehicle and following resumes. While driving it also comes back on
             its own 10 s after the last touch; this is the immediate, visible way. */}
         {prefs.followMe && !followingUi && !placing && !tappedMarker && (
-          <TouchableOpacity style={s.followPill} onPress={goToMyLocation} accessibilityLabel="Follow Me — back to the vehicle">
+          <TouchableOpacity style={s.followPill} onPress={goToMyLocation} accessibilityLabel="Follow Me: back to the vehicle">
             <FontAwesome name="location-arrow" size={15} color="#ffffff" />
             <Text style={s.followPillText}>Follow Me</Text>
           </TouchableOpacity>
@@ -1922,7 +1922,7 @@ export default function MapScreen() {
             <TouchableOpacity
               style={s.undoBtn}
               onPress={() => removeMarkerNow(lastDrop)}
-              accessibilityLabel="Undo — remove the marker just dropped"
+              accessibilityLabel="Undo: remove the marker just dropped"
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
               <FontAwesome name="undo" size={14} color="#0f172a" />
@@ -2014,7 +2014,7 @@ export default function MapScreen() {
         {placing && (
           <View style={s.placeBar}>
             <Text style={s.placeText} numberOfLines={1}>
-              {placing.name} — move the map, the pin marks the spot
+              {placing.name}: move the map, the pin marks the spot
             </Text>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
               <TouchableOpacity
@@ -2052,7 +2052,7 @@ export default function MapScreen() {
           <TouchableOpacity style={s.sheetBackdrop} activeOpacity={1} onPress={() => setPickerOpen(false)}>
             <View style={s.sheet}>
               <Text style={s.sheetTitle}>Drop a marker here</Text>
-              <Text style={s.sheetSub}>Pick the flag — then position the pin and drop it.</Text>
+              <Text style={s.sheetSub}>Pick the flag, then position the pin and drop it.</Text>
               {markerCats.map((c) => (
                 <TouchableOpacity key={c.id} style={s.sheetRow} onPress={() => beginPlacing(c)}>
                   <View style={[s.sheetDot, { backgroundColor: c.color }]} />
@@ -2065,7 +2065,7 @@ export default function MapScreen() {
                 </TouchableOpacity>
               ))}
               {markerCats.length === 0 && (
-                <Text style={s.sheetEmpty}>No marker categories defined yet — ask your manager to add them in the portal.</Text>
+                <Text style={s.sheetEmpty}>No marker categories defined yet. Ask your manager to add them in the portal.</Text>
               )}
             </View>
           </TouchableOpacity>

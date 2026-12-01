@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&display=swap');
 /* Shared visual system for the admin panel, driver portal and sign-in screen.
    Brand colors matched to https://www.jsanconsulting.com/:
    primary #0050a9, deep blue #012f62, cyan #00d4ff, navy #05132b. */
@@ -37,14 +36,14 @@ button, a, input, select, textarea, summary { -webkit-tap-highlight-color: trans
 :where(button, a, input, select, textarea, summary):focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
 .content { min-width: 0; background: radial-gradient(ellipse at 95% 0%, #e8f4fc80, transparent 45%), var(--bg); }
 /* ---- Sidebar: the jsanconsulting.com menu panel ----
-   White ground, Open Sans, gray-700 items that turn JSAN blue on a blue-50 pill, and the site's
+   White ground, the panel's Segoe UI, gray-700 items that turn JSAN blue on a blue-50 pill, and the site's
    2px blue-cyan-blue rule along the top edge. Colours and timings are taken from the site's own
    stylesheet so the product and the website read as one. */
 .sidebar {
   background: #ffffff;
   border-right: 1px solid #e4e9f2;
   box-shadow: 10px 0 28px -22px rgba(1,47,98,0.45);
-  font-family: 'Open Sans', system-ui, -apple-system, sans-serif;
+  font-family: inherit;
 }
 .sidebar::before {
   top: 0; right: 0; left: 0; width: auto; height: 2px; border-radius: 0;

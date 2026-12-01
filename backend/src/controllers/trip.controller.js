@@ -412,7 +412,7 @@ exports.downloadExportJob = asyncHandler(async (req, res) => {
     await buildExport(job);
     job = await ExportJob.findById(job._id);
     if (!job || !job.fileId) {
-      return res.status(500).json({ error: job?.error || 'Could not rebuild the export — please run it again' });
+      return res.status(500).json({ error: job?.error || 'Could not rebuild the export. Please run it again' });
     }
   }
   if (job.fileId) {
@@ -426,7 +426,7 @@ exports.downloadExportJob = asyncHandler(async (req, res) => {
       res.removeHeader('Content-Type');
       res.removeHeader('Content-Disposition');
       res.removeHeader('Content-Length');
-      res.status(410).json({ error: 'Export file has expired — please run it again' });
+      res.status(410).json({ error: 'Export file has expired. Please run it again' });
     });
     return stream.pipe(res);
   }
@@ -1001,7 +1001,7 @@ exports.exportTable = asyncHandler(async (req, res) => {
   const wb = XLSX.utils.book_new();
   for (const [title, rows] of sheets) XLSX.utils.book_append_sheet(wb, toSheet(rows), title);
   const about = [
-    ['Atlas ops — trips export'],
+    ['Atlas ops: trips export'],
     ['Exported', new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC'],
     ['Dates', q.date ? String(q.date) : q.from || q.to ? `${q.from || 'first'} to ${q.to || 'latest'}` : 'all dates'],
     ['Status', q.status ? String(q.status) : 'all'],
@@ -1009,7 +1009,7 @@ exports.exportTable = asyncHandler(async (req, res) => {
     ['Times', "each driver's local time"],
     ['Working hours', 'each trip start to end, plus the downtime drivers reported (listed in the Trips sheet, Type = Downtime)'],
     ['Distances', 'km; UKM = new road driven first (Assigned: inside the driver\'s areas; Outside: elsewhere on the network)'],
-    ...(truncated ? [['Note', `Capped at ${EXPORT_MAX_ROWS.toLocaleString()} rows per sheet — narrow the dates for the rest`]] : []),
+    ...(truncated ? [['Note', `Capped at ${EXPORT_MAX_ROWS.toLocaleString()} rows per sheet. Narrow the dates for the rest`]] : []),
   ];
   const aws = XLSX.utils.aoa_to_sheet(about);
   aws['!cols'] = [{ wch: 12 }, { wch: 90 }];

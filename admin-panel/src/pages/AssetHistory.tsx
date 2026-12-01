@@ -49,7 +49,7 @@ function StintCell({ stints, monthDays, driverCountry }: {
   driverCountry?: string | null;
 }) {
   if (!stints.length) {
-    return <span style={{ color: 'var(--muted)', fontStyle: 'italic', fontSize: 12.5 }}>— none —</span>;
+    return <span style={{ color: 'var(--muted)', fontStyle: 'italic', fontSize: 12.5 }}>None</span>;
   }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -60,9 +60,9 @@ function StintCell({ stints, monthDays, driverCountry }: {
             <span style={{
               background: 'var(--panel-2)', border: '1px solid var(--line-2)',
               borderRadius: 5, padding: '1px 7px',
-              fontSize: 11.5, fontWeight: 700, fontFamily: 'monospace', color: 'var(--text-2)',
+              fontSize: 11.5, fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: 'var(--text-2)',
             }}>
-              {s.label || '—'}
+              {s.label || '-'}
             </span>
             <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>
               {wholeMonth ? 'all month' : `${s.from.slice(5)} → ${s.to.slice(5)}`}
@@ -73,7 +73,7 @@ function StintCell({ stints, monthDays, driverCountry }: {
               <span
                 className="badge amber"
                 style={{ fontSize: 10 }}
-                title={`Recorded while the driver was in ${s.country}. They are in ${driverCountry} now — moving country does not rewrite earlier months.`}
+                title={`Recorded while the driver was in ${s.country}. They are in ${driverCountry} now: moving country does not rewrite earlier months.`}
               >
                 in {s.country}
               </span>
@@ -83,7 +83,7 @@ function StintCell({ stints, monthDays, driverCountry }: {
               <span
                 className="badge gray"
                 style={{ fontSize: 10 }}
-                title="Start date inferred when history was first imported — the real handover may have been earlier."
+                title="Start date inferred when history was first imported: the real handover may have been earlier."
               >
                 since at least
               </span>
@@ -272,13 +272,13 @@ export function AssetHistory() {
                   {r.driver.name}
                   {!r.driver.active && <span className="badge gray" style={{ marginLeft: 8, fontSize: 10 }}>exited</span>}
                 </td>
-                <td style={{ fontSize: 12.5, color: 'var(--muted)' }}>{r.driver.country || '—'}</td>
+                <td style={{ fontSize: 12.5, color: 'var(--muted)' }}>{r.driver.country || '-'}</td>
                 <td><StintCell stints={r.vehicles} monthDays={report?.monthDays ?? 30} driverCountry={r.driver.country} /></td>
                 <td><StintCell stints={r.mobiles} monthDays={report?.monthDays ?? 30} driverCountry={r.driver.country} /></td>
                 <td style={{ textAlign: 'right', fontSize: 12, color: 'var(--muted)', whiteSpace: 'nowrap' }}>
                   {r.vehicleDays ? <div>🚚 {r.vehicleDays}d</div> : null}
                   {r.mobileDays ? <div>📱 {r.mobileDays}d</div> : null}
-                  {!r.vehicleDays && !r.mobileDays ? '—' : null}
+                  {!r.vehicleDays && !r.mobileDays ? '-' : null}
                 </td>
               </tr>
             ))}
@@ -288,7 +288,7 @@ export function AssetHistory() {
                 <td colSpan={5} style={{ textAlign: 'center', padding: '44px 24px', color: 'var(--muted)', lineHeight: 1.7 }}>
                   <div style={{ fontSize: 32, opacity: 0.25, marginBottom: 8 }}>📋</div>
                   Nothing recorded for <b>{monthLabel(month)}</b>.<br />
-                  History begins when assets are first assigned — earlier months stay empty
+                  History begins when assets are first assigned: earlier months stay empty
                   unless the backfill was run.
                 </td>
               </tr>
@@ -300,7 +300,7 @@ export function AssetHistory() {
       {report && (
         <p style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 12, lineHeight: 1.6 }}>
           Dates and day-counts are shown in <b>{report.tz}</b>. A stint is counted from the day it
-          started up to (not including) the day it ended, clipped to this month — so every holder
+          started up to (not including) the day it ended, clipped to this month, so every holder
           of one asset adds up to the month, with any shortfall being days it sat unassigned.
           An <span className="badge amber" style={{ fontSize: 10 }}>in …</span> tag means that
           stint was recorded while the driver was in a different country from where they are now.

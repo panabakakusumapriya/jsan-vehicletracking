@@ -224,7 +224,7 @@ exports.deleteCategory = asyncHandler(async (req, res) => {
   if (used > 0) {
     // History must stay legible: a marker whose category vanished is a dot nobody can explain.
     return res.status(409).json({
-      error: `${used} marker(s) use this category — deactivate it instead of deleting.`,
+      error: `${used} marker(s) use this category. Deactivate it instead of deleting.`,
     });
   }
   await MarkerCategory.deleteOne({ _id: req.params.id });
@@ -627,7 +627,7 @@ exports.exportMarkers = asyncHandler(async (req, res) => {
     { Item: 'Dates', Value: req.query.from || req.query.to ? `${req.query.from || '…'} to ${req.query.to || '…'}` : 'All dates' },
     { Item: 'Times', Value: 'Each driver’s local time, when they pressed the button' },
   ];
-  if (truncated) about.push({ Item: 'Note', Value: `Only the newest ${MARKER_EXPORT_MAX} markers — narrow the filters for the rest` });
+  if (truncated) about.push({ Item: 'Note', Value: `Only the newest ${MARKER_EXPORT_MAX} markers. Narrow the filters for the rest` });
   XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(about), 'About');
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   res.setHeader('Content-Disposition', `attachment; filename="markers-${stamp}.xlsx"`);

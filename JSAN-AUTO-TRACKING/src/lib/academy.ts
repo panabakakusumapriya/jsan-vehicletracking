@@ -95,7 +95,7 @@ export function buildCourse(stopMinutes: number | null | undefined, cats: Marker
       minutes: 1,
       cards: [
         {
-          title: 'No start button — it records by itself',
+          title: 'No start button: it records by itself',
           body: 'Once you are signed in, the app watches for driving in the background. You never press Start or Stop: keep the phone with you in the vehicle and drive as normal.',
           tip: 'Stay signed in for the whole shift. Signing out stops your drives being recorded.',
           visual: { kind: 'icon', icon: 'mobile', color: '#7c3aed' },
@@ -108,13 +108,13 @@ export function buildCourse(stopMinutes: number | null | undefined, cats: Marker
         {
           title: `A trip ends after ${mins} minutes stopped`,
           body: `Traffic lights, queues and short stops do not end your trip. Once the vehicle has been stopped for ${mins} minutes, the trip closes by itself and is sent to the office.`,
-          tip: `${mins} minutes is your project's setting — your manager can change it.`,
+          tip: `${mins} minutes is your project's setting: your manager can change it.`,
           visual: { kind: 'icon', icon: 'stop-circle', color: '#dc2626' },
         },
       ],
       question: {
         prompt: 'What do you need to press to record a trip?',
-        options: ['Start at the beginning, Stop at the end', 'Nothing — it starts when I drive and ends when I stop', 'Start once at the beginning of the shift'],
+        options: ['Start at the beginning, Stop at the end', 'Nothing: it starts when I drive and ends when I stop', 'Start once at the beginning of the shift'],
         correct: 1,
         explain: `Nothing. A trip starts when the vehicle drives off and ends after ${mins} minutes stopped.`,
       },
@@ -144,19 +144,19 @@ export function buildCourse(stopMinutes: number | null | undefined, cats: Marker
         },
         {
           title: 'A red screen means: fix one setting',
-          body: 'If a setting gets switched off — by you, by an update or by the phone itself — the app covers the screen and shows which one. Tap the button, switch it back on, and the screen goes away.',
+          body: 'If a setting gets switched off (by you, by an update or by the phone itself), the app covers the screen and shows which one. Tap the button, switch it back on, and the screen goes away.',
           visual: { kind: 'icon', icon: 'exclamation-triangle', color: '#dc2626' },
         },
         {
           title: 'Do not let the phone put the app to sleep',
-          body: 'Never swipe the app away from recent apps, and never turn battery saving back on for it. Some phones (Xiaomi, Oppo, Vivo, Samsung) also need "Autostart" allowed — the tips on the Dashboard show where.',
-          tip: 'Keep the phone charging in the vehicle — GPS uses battery.',
+          body: 'Never swipe the app away from recent apps, and never turn battery saving back on for it. Some phones (Xiaomi, Oppo, Vivo, Samsung) also need "Autostart" allowed: the tips on the Dashboard show where.',
+          tip: 'Keep the phone charging in the vehicle: GPS uses battery.',
           visual: { kind: 'icon', icon: 'battery-full', color: '#d97706' },
         },
       ],
       question: {
         prompt: 'Your phone offers to "optimise battery" for this app. What do you do?',
-        options: ['Allow it — it saves battery', 'Say no — battery optimisation must stay off for this app', 'Allow it only at night'],
+        options: ['Allow it: it saves battery', 'Say no: battery optimisation must stay off for this app', 'Allow it only at night'],
         correct: 1,
         explain: 'Say no. An "optimised" app is put to sleep by the phone, and your drives stop being recorded.',
       },
@@ -175,11 +175,11 @@ export function buildCourse(stopMinutes: number | null | undefined, cats: Marker
           visual: {
             kind: 'legend',
             rows: [
-              { color: MAP.todo, label: 'Red road — still to drive' },
-              { color: MAP.done, label: 'Blue road — already driven' },
-              { color: MAP.trace, label: 'Green line — your drive right now' },
-              { color: MAP.outside, label: 'Amber line — you are outside your area' },
-              { color: MAP.history, label: 'Grey line — your earlier trips' },
+              { color: MAP.todo, label: 'Red road: still to drive' },
+              { color: MAP.done, label: 'Blue road: already driven' },
+              { color: MAP.trace, label: 'Green line: your drive right now' },
+              { color: MAP.outside, label: 'Amber line: you are outside your area' },
+              { color: MAP.history, label: 'Grey line: your earlier trips' },
             ],
           },
         },
@@ -189,10 +189,10 @@ export function buildCourse(stopMinutes: number | null | undefined, cats: Marker
           visual: {
             kind: 'buttons',
             rows: [
-              { icon: 'location-arrow', tint: '#2563eb', label: 'Back to me — the map follows the vehicle (blue while following)' },
+              { icon: 'location-arrow', tint: '#2563eb', label: 'Back to me: the map follows the vehicle (blue while following)' },
               { glyph: '⚑', tint: '#dc2626', label: 'Flag a problem spot (next lesson)' },
-              { glyph: '☰', label: 'Layers — show or hide the area, the roads and earlier trips' },
-              { icon: 'map-signs', tint: '#ffffff', bg: '#2563eb', label: 'Navigate to my area — opens Google Maps' },
+              { glyph: '☰', label: 'Layers: show or hide the area, the roads and earlier trips' },
+              { icon: 'map-signs', tint: '#ffffff', bg: '#2563eb', label: 'Navigate to my area: opens Google Maps' },
             ],
           },
         },
@@ -218,11 +218,11 @@ export function buildCourse(stopMinutes: number | null | undefined, cats: Marker
       minutes: 2,
       cards: [
         {
-          title: 'Three flags — pick the colour',
+          title: 'Three flags. Pick the colour',
           body: 'If you cannot drive a road, flag it so the office knows why. Each colour covers a group of reasons:',
           visual: {
             kind: 'legend',
-            rows: flags.map((c) => ({ color: c.color, label: `${c.name}${c.description ? ` — ${c.description}` : ''}` })),
+            rows: flags.map((c) => ({ color: c.color, label: `${c.name}${c.description ? `: ${c.description}` : ''}` })),
           },
         },
         {
@@ -248,7 +248,7 @@ export function buildCourse(stopMinutes: number | null | undefined, cats: Marker
         prompt: 'Low-hanging cables block the road. Which flag do you drop?',
         options: flags.map((c) => c.name),
         correct: cableFlag,
-        explain: `${flags[cableFlag]?.name ?? 'Blue Marker'} — it covers ${flags[cableFlag]?.description ?? 'road is impassable, low-hanging trees and cables'}.`,
+        explain: `${flags[cableFlag]?.name ?? 'Blue Marker'}. It covers ${flags[cableFlag]?.description ?? 'road is impassable, low-hanging trees and cables'}.`,
       },
     },
     {
@@ -261,7 +261,7 @@ export function buildCourse(stopMinutes: number | null | undefined, cats: Marker
       cards: [
         {
           title: 'Working hours on the Dashboard',
-          body: 'The Working hours card lists each trip — start, end, how long and how far — and the day’s total at the bottom. Use ‹ › to look at earlier days.',
+          body: 'The Working hours card lists each trip (start, end, how long and how far) and the day’s total at the bottom. Use ‹ › to look at earlier days.',
           visual: {
             kind: 'legend',
             rows: [
@@ -273,7 +273,7 @@ export function buildCourse(stopMinutes: number | null | undefined, cats: Marker
         },
         {
           title: 'No signal is fine',
-          body: 'The route is recorded on the phone even with no signal and uploads when the signal returns. The "Queued" number on the Dashboard is what is still waiting to upload — it goes back to 0 by itself.',
+          body: 'The route is recorded on the phone even with no signal and uploads when the signal returns. The "Queued" number on the Dashboard is what is still waiting to upload: it goes back to 0 by itself.',
           tip: 'Pull down on the Dashboard to send everything now.',
           visual: { kind: 'icon', icon: 'refresh', color: '#d97706' },
         },
@@ -300,7 +300,7 @@ export function buildCourse(stopMinutes: number | null | undefined, cats: Marker
         },
         {
           title: 'Install updates when asked',
-          body: 'When a new version is needed, the app tells you and gives you the download. Install it straight away — your sign-in stays, you do not need to log in again.',
+          body: 'When a new version is needed, the app tells you and gives you the download. Install it straight away: your sign-in stays, you do not need to log in again.',
           visual: { kind: 'icon', icon: 'download', color: '#0891b2' },
         },
         {

@@ -149,7 +149,7 @@ export async function runExportJob(
       return job;
     }
     if (job.status === 'failed') throw new Error(job.error || 'Export failed');
-    if (now > deadline) throw new Error('Export timed out — please try a smaller date range');
+    if (now > deadline) throw new Error('Export timed out. Please try a smaller date range');
 
     if (job.status === 'queued') {
       if (queuedSince == null) queuedSince = now;

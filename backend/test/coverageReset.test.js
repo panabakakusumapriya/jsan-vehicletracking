@@ -178,7 +178,7 @@ const near = (a, b, tol, msg) => assert(a != null && Math.abs(a - b) <= tol, `${
   assert(nothing.status === 200 && nothing.body.clearedLinks === 0, 'clearing an area with nothing driven is allowed, and clears nothing');
   await boss.as(request(app).post(url(east._id, 'complete'))).send({});
   const signed = await boss.as(request(app).post(url(east._id, 'clear-coverage'))).send({ confirm: true });
-  assert(signed.status === 409 && /reopen/.test(signed.body.error) && String(await owner('E1')) === String(tEast._id), `a completed area is refused: ${signed.body.error}`);
+  assert(signed.status === 409 && /reopen/i.test(signed.body.error) && String(await owner('E1')) === String(tEast._id), `a completed area is refused: ${signed.body.error}`);
   await boss.as(request(app).post(url(east._id, 'reopen'))).send({});
   assert((await boss.as(request(app).post(url(east._id, 'clear-coverage'))).send({ confirm: true })).status === 200 && (await owner('E1')) == null, '…and cleared once reopened');
   assert((await Trip.countDocuments({})) === 4, 'no trip was deleted by any of it');

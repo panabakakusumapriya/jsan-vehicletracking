@@ -199,7 +199,7 @@ export default function Academy() {
               {picked != null && (
                 <View style={[s.feedback, { backgroundColor: right ? C.greenBg : C.redBg }]}>
                   <Text style={[s.feedbackTitle, { color: right ? C.green : C.red }]}>
-                    {right ? 'Correct!' : 'Not quite — try again'}
+                    {right ? 'Correct!' : 'Not quite. Try again'}
                   </Text>
                   {right && <Text style={s.feedbackText}>{q.explain}</Text>}
                 </View>
@@ -252,8 +252,8 @@ export default function Academy() {
         <Text style={s.overTitle}>Driver Academy</Text>
         <Text style={s.overSub}>
           {finished
-            ? 'Course finished — open any lesson to refresh your memory.'
-            : `Welcome${user?.name ? `, ${user.name.split(' ')[0]}` : ''}! ${course.length} short lessons on how this app works — about ${course.reduce((a, l) => a + l.minutes, 0)} minutes.`}
+            ? 'Course finished. Open any lesson to refresh your memory.'
+            : `Welcome${user?.name ? `, ${user.name.split(' ')[0]}` : ''}! ${course.length} short lessons on how this app works: about ${course.reduce((a, l) => a + l.minutes, 0)} minutes.`}
         </Text>
 
         <View style={s.progressRow}>
@@ -289,7 +289,7 @@ export default function Academy() {
         </TouchableOpacity>
         {!finished && (
           <TouchableOpacity onPress={leave} style={{ padding: 10, alignItems: 'center' }}>
-            <Text style={s.link}>Skip for now — it stays on the Dashboard</Text>
+            <Text style={s.link}>Skip for now: it stays on the Dashboard</Text>
           </TouchableOpacity>
         )}
       </View>

@@ -25,6 +25,7 @@ const roadBlobs = require('../services/roadBlobs');
 const { ensureRegions } = require('../services/deliveryRegions');
 const { liveNetworkVersions } = require('../services/liveNetworks');
 const { removeUnusedDelivery } = require('../services/deliveryRemoval');
+const { sendDrivenRoads } = require('../services/drivenRoadsExport');
 const { kickImportRunner } = require('../services/importRunner');
 const shapefile = require('../utils/shapefile');
 const { simplifyGeometry, bboxUnion } = require('../utils/geo');
@@ -643,12 +644,17 @@ async function combinedCoverage(versionIds) {
   const tKey = versions.map((v) => `${v._id}:${v.counts?.links || 0}:${Math.round(v.targetMeters || 0)}`).sort().join('|');
   let target = combinedTargetCache.get(tKey);
   if (!target) {
-    const [row] = await RoadLink.aggregate([
+    const rows = await RoadLink.aggregate([
       { $match: { $or: [{ networkVersionId: { $in: orphansIn } }, { networkVersionId: { $in: orphansOut }, areaId: { $ne: null } }] } },
-      { $group: { _id: '$linkId', m: { $max: '$lengthMeters' } } },
-      { $group: { _id: null, meters: { $sum: '$m' }, links: { $sum: 1 } } },
+      { $group: { _id: '$linkId', m: { $max: '$lengthMeters' }, fc: { $max: '$funcClass' } } },
+      // Per functional class, for "Driven by road class"; the total is their sum.
+      { $group: { _id: '$fc', meters: { $sum: '$m' }, links: { $sum: 1 } } },
     ]).allowDiskUse(true);
-    target = { meters: row?.meters || 0, links: row?.links || 0 };
+    target = {
+      meters: rows.reduce((sum, r) => sum + r.meters, 0),
+      links: rows.reduce((sum, r) => sum + r.links, 0),
+      byFc: rows.map((r) => ({ fc: r._id ?? null, meters: r.meters, links: r.links })),
+    };
     combinedTargetCache.set(tKey, target);
   }
 
@@ -659,15 +665,26 @@ async function combinedCoverage(versionIds) {
     // Each road once; in a work area if it is in one in any delivery that holds it.
     const rows = await LinkCoverage.aggregate([
       { $match: { networkVersionId: { $in: ids } } },
-      { $group: { _id: '$linkId', m: { $max: '$lengthMeters' }, inArea: { $max: { $cond: [{ $ne: [{ $ifNull: ['$areaId', null] }, null] }, 1, 0] } } } },
-      { $group: { _id: '$inArea', meters: { $sum: '$m' }, links: { $sum: 1 } } },
+      { $group: { _id: '$linkId', m: { $max: '$lengthMeters' }, fc: { $max: '$funcClass' }, inArea: { $max: { $cond: [{ $ne: [{ $ifNull: ['$areaId', null] }, null] }, 1, 0] } } } },
+      { $group: { _id: { inArea: '$inArea', fc: '$fc' }, meters: { $sum: '$m' }, links: { $sum: 1 } } },
     ]).allowDiskUse(true);
-    const part = (k) => rows.find((r) => r._id === k) || { meters: 0, links: 0 };
+    const part = (k) => rows
+      .filter((r) => r._id.inArea === k)
+      .reduce((acc, r) => ({ meters: acc.meters + r.meters, links: acc.links + r.links }), { meters: 0, links: 0 });
+    const byFc = new Map();
+    for (const r of rows) {
+      const fc = r._id.fc ?? null;
+      const acc = byFc.get(fc) || { fc, meters: 0, links: 0 };
+      acc.meters += r.meters;
+      acc.links += r.links;
+      byFc.set(fc, acc);
+    }
     covered = {
       meters: part(1).meters + part(0).meters,
       links: part(1).links + part(0).links,
       inAreaMeters: part(1).meters,
       outAreaMeters: part(0).meters,
+      byFc: [...byFc.values()],
     };
     combinedCoveredCache.set(cKey, { at: Date.now(), value: covered });
   }
@@ -679,6 +696,24 @@ async function combinedCoverage(versionIds) {
     coveredOutAreaMeters: covered.outAreaMeters,
     targetMeters: target.meters,
     targetLinks: target.links,
+    /**
+     * Each HERE functional class, each road once: the road network (by the same target rule as
+     * targetMeters) and what of it is driven (every driven road, as coveredMeters). null = the
+     * delivery gives no class. FC1 first; null last.
+     */
+    byFuncClass: [...new Set([...target.byFc, ...covered.byFc].map((r) => r.fc))]
+      .sort((a, b) => (a ?? 99) - (b ?? 99))
+      .map((fc) => {
+        const t = target.byFc.find((r) => r.fc === fc);
+        const c = covered.byFc.find((r) => r.fc === fc);
+        return {
+          funcClass: fc,
+          targetMeters: t ? t.meters : 0,
+          targetLinks: t ? t.links : 0,
+          coveredMeters: c ? c.meters : 0,
+          coveredLinks: c ? c.links : 0,
+        };
+      }),
   };
 }
 
@@ -917,7 +952,7 @@ async function splitArea(req, res) {
     if (err.status) return res.status(err.status).json({ error: err.message });
     // eslint-disable-next-line no-console
     console.error('[split area]', err);
-    return res.status(500).json({ error: 'The area could not be split — nothing was changed that a second attempt will not finish' });
+    return res.status(500).json({ error: 'The area could not be split: nothing was changed that a second attempt will not finish' });
   }
 }
 
@@ -988,7 +1023,7 @@ async function cutAreaAround(req, res) {
     if (err.status) return res.status(err.status).json({ error: err.message });
     // eslint-disable-next-line no-console
     console.error('[cut around]', err);
-    return res.status(500).json({ error: 'The area could not be cut around — nothing was changed' });
+    return res.status(500).json({ error: 'The area could not be cut around: nothing was changed' });
   }
 }
 
@@ -1018,7 +1053,7 @@ async function joinArea(req, res) {
     if (err.status) return res.status(err.status).json({ error: err.message });
     // eslint-disable-next-line no-console
     console.error('[join area]', err);
-    return res.status(500).json({ error: 'The zones could not be joined — a second attempt will finish it' });
+    return res.status(500).json({ error: 'The zones could not be joined: a second attempt will finish it' });
   }
 }
 
@@ -1546,7 +1581,7 @@ function respondBlocked(res, blockers, user) {
     blockers,
     canOverride: overridable,
     hint: overridable
-      ? 'Send override:true to assign anyway — the reason is recorded on the assignment.'
+      ? 'Send override:true to assign anyway: the reason is recorded on the assignment.'
       : blockers.some((b) => b.reason === 'multiple_drivers')
         ? 'A work area belongs to one driver. Release the current holder first, then assign the new one.'
         : 'Ask an admin or manager to override this.',
@@ -2602,7 +2637,7 @@ async function clearAreaCoverage(req, res) {
     if (err.status) return res.status(err.status).json({ error: err.message });
     // eslint-disable-next-line no-console
     console.error('[clear coverage]', err);
-    return res.status(500).json({ error: 'The driven data could not be cleared — try again' });
+    return res.status(500).json({ error: 'The driven data could not be cleared. Try again' });
   }
 }
 
@@ -2701,6 +2736,42 @@ async function reopenArea(req, res) {
   return res.json({ completion });
 }
 
+/**
+ * GET /versions/:id/driven-roads?fc=1..5|none   (admin / manager / team_lead)
+ *
+ * The customer's roads the fleet has driven, as KML split by functional class (services/
+ * drivenRoadsExport.js). `:id` is any Coverage scope: one delivery, a project, or a region's
+ * "v1~v2" set, so the file follows the page's region and delivery filter. With `fc` one class as a
+ * .kml; without it every class that has driven road, one KML each, in a zip.
+ */
+async function drivenRoadsExport(req, res) {
+  const scope = await resolveNetworkScope(req);
+  if (!scope) return res.status(404).json({ error: 'Network version not found' });
+  assertProjectAccess(req.user, scope.projectId);
+
+  const raw = String(req.query.fc ?? '').trim().toLowerCase();
+  let fc = null;
+  if (raw === 'none' || raw === '0') fc = 0;
+  else if (/^[1-5]$/.test(raw)) fc = Number(raw);
+  else if (raw && raw !== 'all') return res.status(400).json({ error: 'fc must be 1 to 5, none, or all' });
+
+  // Labels for the DELIVERY column; the active delivery first, so a shared road is credited to it.
+  const versions = await NetworkVersion.find({ _id: { $in: scope.versionIds } })
+    .select('_id label region status createdAt')
+    .sort({ createdAt: -1 })
+    .lean();
+  versions.sort((a, b) => (b.status === 'active') - (a.status === 'active'));
+
+  const regions = [...new Set(versions.map((v) => v.region).filter(Boolean))];
+  let title;
+  if (versions.length === 1) title = versions[0].label;
+  else if (regions.length === 1) title = regions[0];
+  else title = (await Project.findById(scope.projectId).select('name').lean())?.name || 'All deliveries';
+  const file = String(title).replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'coverage';
+
+  return sendDrivenRoads(res, { versions, fc, baseName: { title, file } });
+}
+
 module.exports = {
   listJobs,
   createJob,
@@ -2737,6 +2808,7 @@ module.exports = {
   versionRoadBlobs,
   roadBlob,
   versionRoadState,
+  drivenRoadsExport,
   activateVersion,
   deleteVersion,
 };

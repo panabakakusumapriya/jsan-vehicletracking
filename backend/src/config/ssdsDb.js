@@ -5,7 +5,7 @@ const mongoose = require('mongoose');
 
 function getSsdsCollections() {
   const db = mongoose.connection.db;
-  if (!db) throw new Error('MongoDB not connected yet — call connectDB() first');
+  if (!db) throw new Error('MongoDB not connected yet. Call connectDB() first');
   return {
     drivers: db.collection('drivers'),
     driverHistory: db.collection('driver_history'),

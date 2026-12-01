@@ -203,7 +203,7 @@ export function DayWork({ token, refreshKey }: { token: string | null; refreshKe
 
   const withdraw = (d: MyDowntime) => {
     if (!token) return;
-    Alert.alert('Remove this downtime?', `${reasonLabel(d.reason)} ${clock(d.startAt)}–${clock(d.endAt)} — it comes off your working hours.`, [
+    Alert.alert('Remove this downtime?', `${reasonLabel(d.reason)} ${clock(d.startAt)}–${clock(d.endAt)}. It comes off your working hours.`, [
       { text: 'Keep it', style: 'cancel' },
       {
         text: 'Remove',
@@ -242,7 +242,7 @@ export function DayWork({ token, refreshKey }: { token: string | null; refreshKe
             </View>
             {gaps > 0 && (
               <View style={s.summaryChips}>
-                {gaps > 0 &&<Text style={[s.badge, s.badgeGap]}>{gaps} stop{gaps === 1 ? '' : 's'} — add a reason</Text>}
+                {gaps > 0 &&<Text style={[s.badge, s.badgeGap]}>{gaps} stop{gaps === 1 ? '' : 's'}: add a reason</Text>}
               </View>
             )}
           </>
@@ -358,7 +358,7 @@ export function DayWork({ token, refreshKey }: { token: string | null; refreshKe
           {approvedMs > 0 && (
             <Text style={s.totalNote}>{hm(tripMs)} driving + {hm(approvedMs)} downtime</Text>
           )}
-          {error && <Text style={[s.muted, { marginTop: 6 }]}>Showing the last loaded figures — {error}</Text>}
+          {error && <Text style={[s.muted, { marginTop: 6 }]}>Showing the last loaded figures: {error}</Text>}
         </>
       )}
 
@@ -401,7 +401,7 @@ function DowntimeForm({ slot, token, onClose, onSaved }: { slot: Slot; token: st
       });
       onSaved();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Could not save — check your signal and try again');
+      setErr(e instanceof Error ? e.message : 'Could not save. Check your signal and try again');
     } finally {
       setBusy(false);
     }

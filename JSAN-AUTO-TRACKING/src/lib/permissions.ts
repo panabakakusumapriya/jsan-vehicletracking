@@ -123,7 +123,7 @@ export async function ensurePermissions(): Promise<PermissionResult> {
   if (health.activityRecognition === 'denied' || health.activityRecognition === 'blocked') {
     return {
       ok: false,
-      message: 'Physical activity permission is required — it is what restarts tracking when you begin driving.',
+      message: 'Physical activity permission is required: it is what restarts tracking when you begin driving.',
     };
   }
 

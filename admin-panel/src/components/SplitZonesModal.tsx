@@ -227,7 +227,7 @@ export function SplitZonesModal({
           <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
             {remaining.map((r) => (
               <li key={r.code}>
-                {r.name} — {area2(r.sqKm)} on {r.with.join(', ')}
+                {r.name} · {area2(r.sqKm)} on {r.with.join(', ')}
               </li>
             ))}
           </ul>
@@ -265,15 +265,15 @@ export function SplitZonesModal({
       )}
       {overlapState === 'done' && overlaps.length === 0 && (
         <div className="cov-issue ok" style={{ margin: '0 0 12px' }}>
-          ✓ No other delivery&apos;s areas overlap this one{mode === 'cut' ? ' — there is nothing to cut around.' : '.'}
+          ✓ No other delivery&apos;s areas overlap this one{mode === 'cut' ? ', so there is nothing to cut around.' : '.'}
         </div>
       )}
       {overlaps.length > 0 && (
         <div className="cov-issue warn" style={{ margin: '0 0 12px' }}>
           <b>
-            ⚠ This area overlaps {overlaps.length === 1 ? 'another delivery' : `${overlaps.length} other deliveries`}
+            ⚠ This area overlaps {overlaps.length === 1 ? 'another delivery' : `${overlaps.length} other deliveries`}.
           </b>{' '}
-          — the shared ground is measured below (outlines that only touch are not counted). Tick a
+          The shared ground is measured below (outlines that only touch are not counted). Tick a
           delivery to cut around its areas instead of drawing over them. This area&apos;s own roads
           inside such a hole stay with it: they are its road class, not the other delivery&apos;s.
           <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
@@ -288,7 +288,7 @@ export function SplitZonesModal({
                     : c.filter((x) => x !== o.versionId))))}
                 />
                 <span>
-                  <b>Cut around {o.label}</b> — {o.sqKm !== undefined ? `${area2(o.sqKm)} shared with ` : ''}
+                  <b>Cut around {o.label}</b> · {o.sqKm !== undefined ? `${area2(o.sqKm)} shared with ` : ''}
                   {o.areas} area{o.areas === 1 ? '' : 's'}
                   {overlapKm(o.versionId) !== undefined
                     ? ` · ${km1(overlapKm(o.versionId) as number)} km of this area's road inside`
@@ -374,7 +374,7 @@ export function SplitZonesModal({
 
       {!canSplit ? (
         <div className="cov-issue warn">
-          {km1(totalKm)} km is too little road to split — a zone cannot be smaller than {MIN_ZONE_KM} km.
+          {km1(totalKm)} km is too little road to split: a zone cannot be smaller than {MIN_ZONE_KM} km.
         </div>
       ) : (
         <>
@@ -432,7 +432,7 @@ export function SplitZonesModal({
               onChange={(e) => change(() => setAbsorb(e.target.checked))}
             />
             <span>
-              If a small part is left over, <b>add it to the neighbouring zones</b> — they may then
+              If a small part is left over, <b>add it to the neighbouring zones</b>. They may then
               run a little over the maximum. Untick to keep the leftover as a smaller zone of its own.
             </span>
           </label>
@@ -447,7 +447,7 @@ export function SplitZonesModal({
           {!preview && typed && !valid && (
             <div className="cov-issue warn" style={{ marginTop: 14 }}>
               {hi < lo
-                ? 'The first number has to be the smaller one — for example 250 to 300.'
+                ? 'The first number has to be the smaller one: for example 250 to 300.'
                 : `A zone cannot be smaller than ${MIN_ZONE_KM} km.`}
             </div>
           )}
@@ -465,7 +465,7 @@ export function SplitZonesModal({
             <div className="cov-issue ok" style={{ marginTop: 14 }}>
               {plan.leftover !== null
                 ? `That makes ${plan.count} zones: ${plan.count - 1} of about ${fmt(plan.each)} km and a leftover of about ${fmt(plan.leftover)} km.`
-                : `That makes ${plan.count} zones of about ${fmt(plan.each)} km each${plan.each > hi + 0.5 ? ' — the leftover shared out among them' : ''}.`}
+                : `That makes ${plan.count} zones of about ${fmt(plan.each)} km each${plan.each > hi + 0.5 ? ', with the leftover shared out among them' : ''}.`}
             </div>
           )}
         </>
@@ -500,8 +500,8 @@ export function SplitZonesModal({
           {preview.unplacedLinks > 0 && (
             <p className="cov-sub" style={{ margin: '10px 0 0' }}>
               {preview.unplacedLinks.toLocaleString()} road{preview.unplacedLinks === 1 ? '' : 's'} (
-              {km1(preview.unplacedKm ?? 0)} km) on small detached pieces — an islet with a single
-              road — are too little for a zone and are left out.
+              {km1(preview.unplacedKm ?? 0)} km) on small detached pieces (an islet with a single
+              road) are too little for a zone and are left out.
             </p>
           )}
           {preview.zonesCutAround ? (

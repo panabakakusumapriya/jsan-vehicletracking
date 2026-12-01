@@ -372,14 +372,14 @@ export function Reports() {
                     <td style={{ fontWeight: 600 }}>{km(mode === 'cleaned' ? s.totalDistanceCleaned : s.totalDistance)}</td>
                     <td title={(s.importedTrips ?? 0) >= s.totalTrips ? 'No GPS was recorded for an imported day, so speed was never measured.' : undefined}>
                       {(s.importedTrips ?? 0) >= s.totalTrips
-                        ? <span style={{ color: 'var(--muted)' }}>—</span>
+                        ? <span style={{ color: 'var(--muted)' }}>-</span>
                         : <>{Math.round(s.maxSpeed)} <span style={{ color: 'var(--muted)', fontSize: 12 }}>km/h</span></>}
                     </td>
                     <td style={{ color: 'var(--muted)', fontSize: 13 }}>
-                      {s.firstStart ? new Date(s.firstStart).toLocaleTimeString() : '—'}
+                      {s.firstStart ? new Date(s.firstStart).toLocaleTimeString() : '-'}
                     </td>
                     <td style={{ color: 'var(--muted)', fontSize: 13 }}>
-                      {s.lastEnd ? new Date(s.lastEnd).toLocaleTimeString() : '—'}
+                      {s.lastEnd ? new Date(s.lastEnd).toLocaleTimeString() : '-'}
                     </td>
                     <td>
                       <button className="btn-ghost" style={{ padding: '4px 10px', fontSize: 12 }}>View</button>
@@ -408,7 +408,7 @@ export function Reports() {
             {merged.vehiclePlate && (
               <div className="stat">
                 <div className="icon">🚗</div>
-                <div className="v" style={{ fontFamily: 'monospace' }}>{merged.vehiclePlate}</div>
+                <div className="v" style={{ fontVariantNumeric: 'tabular-nums' }}>{merged.vehiclePlate}</div>
                 <div className="k">Vehicle</div>
               </div>
             )}
@@ -431,7 +431,7 @@ export function Reports() {
               <div className="icon">⚡</div>
               <div className="v">
                 {(merged.importedTrips ?? 0) >= merged.totalTrips
-                  ? <span style={{ color: 'var(--muted)' }}>—</span>
+                  ? <span style={{ color: 'var(--muted)' }}>-</span>
                   : <>{Math.round(merged.maxSpeed)} <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--muted)' }}>km/h</span></>}
               </div>
               <div className="k">Max speed</div>
@@ -466,12 +466,12 @@ export function Reports() {
                       {new Date(t.startedAt).toLocaleTimeString()}
                     </td>
                     <td style={{ color: 'var(--muted)', fontSize: 13 }}>
-                      {t.endedAt ? new Date(t.endedAt).toLocaleTimeString() : '—'}
+                      {t.endedAt ? new Date(t.endedAt).toLocaleTimeString() : '-'}
                     </td>
                     <td style={{ fontWeight: 600 }}>{km(mode === 'cleaned' && t.cleanedDistanceMeters != null ? t.cleanedDistanceMeters : t.distanceMeters)}</td>
                     <td title={t.importBatchId ? 'No GPS was recorded for an imported day, so speed was never measured.' : undefined}>
                       {t.importBatchId
-                        ? <span style={{ color: 'var(--muted)' }}>—</span>
+                        ? <span style={{ color: 'var(--muted)' }}>-</span>
                         : <>{Math.round(t.maxSpeedKmh)} <span style={{ color: 'var(--muted)', fontSize: 12 }}>km/h</span></>}
                     </td>
                     <td style={{ color: 'var(--muted)' }}>{t.points.length}</td>
@@ -533,7 +533,7 @@ export function Reports() {
                 {playback.playing ? '⏸ Pause' : '▶ Play'}
               </button>
 
-              <span style={{ fontSize: 12.5, color: 'var(--muted)', fontFamily: 'monospace', minWidth: 90 }}>
+              <span style={{ fontSize: 12.5, color: 'var(--muted)', fontVariantNumeric: 'tabular-nums', minWidth: 90 }}>
                 {formatClock(playback.currentTimeMs)} / {formatClock(playback.durationMs)}
               </span>
 

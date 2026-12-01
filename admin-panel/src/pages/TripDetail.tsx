@@ -85,7 +85,7 @@ function SnapCoverage({ ratio }: { ratio: number }) {
   const low = percent < 60;
   return (
     <span
-      title={`${percent}% of this trip was matched to roads. The rest kept its raw GPS trace because it could not be snapped — usually sparse or missing fixes, or manoeuvring off the road network.`}
+      title={`${percent}% of this trip was matched to roads. The rest kept its raw GPS trace because it could not be snapped, usually sparse or missing fixes, or manoeuvring off the road network.`}
       style={{
         fontSize: 11,
         fontWeight: 700,
@@ -122,18 +122,18 @@ function UkmNote({ trip }: { trip: Trip }) {
   const kmOf = (m: number) => (m / 1000).toFixed(1);
 
   const title = global
-    ? 'Global UKM — road this trip covered that NOBODY in the coverage scope had covered before: ' +
+    ? 'Global UKM: road this trip covered that NOBODY in the coverage scope had covered before: ' +
       'any driver, any project, including this driver\'s own earlier trips. A road is credited ' +
       'once, to whoever reached it first.' +
       `\n\nDistinct road this trip covered: ${kmOf(distinctM)} km` +
       `\nAlready covered by the programme: ${kmOf(dupM)} km` +
       (trip.sameTripRepeatMeters ? `\nRe-driven within this trip: ${kmOf(trip.sameTripRepeatMeters)} km` : '') +
       (trip.ukmStatus === 'skipped'
-        ? '\n\nSKIPPED: not a drive — a parked session whose GPS fixes wandered in place. It takes no part in coverage.'
+        ? '\n\nSKIPPED: not a drive. A parked session whose GPS fixes wandered in place. It takes no part in coverage.'
         : trip.ukmStatus === 'review'
           ? '\n\nFlagged REVIEW: part of the trace could not be snapped to a road, so its identity is not fully established.'
           : '')
-    : 'Per-driver UKM — road this trip covered that this DRIVER had not driven before. The global ' +
+    : 'Per-driver UKM: road this trip covered that this DRIVER had not driven before. The global ' +
       'figure (which also excludes road other drivers covered first) has not been computed for ' +
       'this trip yet.' +
       (distinctM > 0 ? `\n\nDistinct road within this trip: ${kmOf(distinctM)} km.` : '');
@@ -194,7 +194,7 @@ function UkmScopeBadge({ trip }: { trip: Trip }) {
  * figure alongside so the two are never confused. The tooltip carries the reconciliation.
  */
 function AssignedUkmBadge({ trip }: { trip: Trip }) {
-  const kmOf = (m: number | null | undefined) => (m == null ? '—' : (m / 1000).toFixed(1));
+  const kmOf = (m: number | null | undefined) => (m == null ? '-' : (m / 1000).toFixed(1));
   const areas = trip.assignedAreaIds?.length ?? 0;
   const title =
     `Assigned-route UKM: the customer's road links inside the ${areas} polygon${areas === 1 ? '' : 's'} this driver held ` +
@@ -204,7 +204,7 @@ function AssignedUkmBadge({ trip }: { trip: Trip }) {
     `\nNetwork links first covered, any area: ${kmOf(trip.linkUkmNetworkMeters)} km` +
     `\nGlobal UKM (all driving, deduplicated across the programme): ${kmOf(trip.globalUniqueMeters)} km` +
     (trip.linkCoverageStatus === 'skipped'
-      ? '\n\nSKIPPED: not a drive — a parked session whose GPS fixes wandered in place. No links are claimed.'
+      ? '\n\nSKIPPED: not a drive. A parked session whose GPS fixes wandered in place. No links are claimed.'
       : trip.linkCoverageStatus === 'review'
         ? '\n\nFlagged REVIEW: part of the trace could not be snapped, so the link matches are indicative.'
         : '');
@@ -284,7 +284,7 @@ function OverlapBreakdown({ tripId }: { tripId: string }) {
   if (!data.computed) {
     return (
       <div style={{ padding: '4px 14px 10px', fontSize: 13, lineHeight: 1.6 }}>
-        <div style={{ fontWeight: 600, marginBottom: 4 }}>Not computed yet — this is not zero.</div>
+        <div style={{ fontWeight: 600, marginBottom: 4 }}>Not computed yet: this is not zero.</div>
         <div style={{ color: 'var(--muted)' }}>
           Nobody has worked out what this trip re-covered, so the UKM shown above is still the older
           per-driver figure: it excludes road <i>this</i> driver had already driven, but not road
@@ -292,7 +292,7 @@ function OverlapBreakdown({ tripId }: { tripId: string }) {
           <br /><br />
           Trips are attributed automatically once map-matching finishes. If this trip has been
           matched for a while and still says pending, the server handling it is most likely running
-          a build without the global-UKM engine, or the backlog has not reached it — an
+          a build without the global-UKM engine, or the backlog has not reached it: an
           administrator can clear both by deploying the backend and running{' '}
           <code>npm run backfill:global-ukm</code>.
         </div>
@@ -302,7 +302,7 @@ function OverlapBreakdown({ tripId }: { tripId: string }) {
   if (!data.rows.length) {
     return (
       <div className="muted" style={{ padding: '10px 14px', fontSize: 13 }}>
-        Nobody had covered any of this road before — all of it counted as new.
+        Nobody had covered any of this road before: all of it counted as new.
       </div>
     );
   }
@@ -331,7 +331,7 @@ function OverlapBreakdown({ tripId }: { tripId: string }) {
         </span>
         {data.unattributedKm > 0 && (
           <span
-            title="Road with no ledger entry — the trip's geometry changed after it was attributed, so these figures are stale. Re-run attribution."
+            title="Road with no ledger entry: the trip's geometry changed after it was attributed, so these figures are stale. Re-run attribution."
             style={{ color: '#d97706' }}
           >
             <b>{data.unattributedKm.toFixed(2)} km unattributed</b>
@@ -377,7 +377,7 @@ function OverlapBreakdown({ tripId }: { tripId: string }) {
                         ? `That trip carried no project. "${r.projectHint}" is the driver's project today, which is not evidence of what they were working on then.`
                         : 'That trip carried no project.'}
                     >
-                      {r.projectHint ? `— (now ${r.projectHint})` : '—'}
+                      {r.projectHint ? `- (now ${r.projectHint})` : '-'}
                     </span>
                   )}
                 </td>
@@ -392,7 +392,7 @@ function OverlapBreakdown({ tripId }: { tripId: string }) {
                 </td>
                 <td style={{ textAlign: 'right', fontWeight: 600 }}>{r.km.toLocaleString()} km</td>
                 <td style={{ textAlign: 'right', color: 'var(--muted)' }}>
-                  {data.totalKm > 0 ? `${((r.km / data.totalKm) * 100).toFixed(1)}%` : '—'}
+                  {data.totalKm > 0 ? `${((r.km / data.totalKm) * 100).toFixed(1)}%` : '-'}
                 </td>
               </tr>
             ))}
@@ -402,7 +402,7 @@ function OverlapBreakdown({ tripId }: { tripId: string }) {
 
       <div style={{ padding: '8px 14px 2px', fontSize: 11.5, color: 'var(--muted)', lineHeight: 1.55 }}>
         Every piece of road belongs to exactly one first coverer, so these rows add up to the total
-        above — no metre is counted twice. "Trips" is how many of that driver's trips contributed;
+        above: no metre is counted twice. "Trips" is how many of that driver's trips contributed;
         click through when it was just one.
       </div>
     </div>
@@ -581,7 +581,7 @@ export function TripDetail() {
           marginBottom: 12, padding: '10px 14px', borderRadius: 8, fontSize: 12.5,
           background: 'rgba(217,119,6,0.08)', border: '1px solid rgba(217,119,6,0.25)', color: '#b45309',
         }}>
-          <b>Not a drive — parked GPS jitter.</b>{' '}
+          <b>Not a drive: parked GPS jitter.</b>{' '}
           This closed session never left one spot
           {trip.parkedJitterMeters != null && ` (net displacement ${Math.round(trip.parkedJitterMeters)} m`}
           {trip.parkedJitterSpreadMeters != null && `, largest spread ${Math.round(trip.parkedJitterSpreadMeters)} m)`}
@@ -611,8 +611,8 @@ export function TripDetail() {
         */}
         {mode === 'cleaned' && (ukmValue != null || trip.ukmBasis === 'assigned') && (
           <div className="stat">
-            <div className="v" title={ukmValue == null ? 'Not established yet — this is not zero' : undefined}>
-              {ukmValue != null ? km(ukmValue) : '—'}
+            <div className="v" title={ukmValue == null ? 'Not established yet: this is not zero' : undefined}>
+              {ukmValue != null ? km(ukmValue) : '-'}
             </div>
             <div className="k" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
               <span title="Unique kilometers">UKM</span>
@@ -667,13 +667,13 @@ export function TripDetail() {
               : 'This trip has no global coverage figure yet'}
           >
             <div className="v" style={{ color: 'var(--muted)' }}>
-              {trip.historicalDuplicateMeters != null ? km(trip.historicalDuplicateMeters) : '—'}
+              {trip.historicalDuplicateMeters != null ? km(trip.historicalDuplicateMeters) : '-'}
             </div>
             <div className="k" style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
               <span>Already covered</span>
               {trip.historicalDuplicateMeters == null && (
                 <span
-                  title="Not yet computed. This is NOT zero — nobody has worked out what this trip re-covered."
+                  title="Not yet computed. This is NOT zero. Nobody has worked out what this trip re-covered."
                   style={{
                     fontSize: 10, fontWeight: 700, letterSpacing: 0.4, textTransform: 'uppercase',
                     padding: '1px 6px', borderRadius: 4, whiteSpace: 'nowrap',
@@ -701,7 +701,7 @@ export function TripDetail() {
         >
           <div className="v">
             {trip.importBatchId
-              ? <span style={{ color: 'var(--muted)' }}>—</span>
+              ? <span style={{ color: 'var(--muted)' }}>-</span>
               : `${Math.round(trip.maxSpeedKmh)} km/h`}
           </div>
           <div className="k">Max speed</div>
@@ -712,7 +712,7 @@ export function TripDetail() {
         <div
           className="stat"
           title={trip.importBatchId
-            ? 'Imported from cleaned GIS data. No GPS was recorded, so there are no measured fixes — this counts the positions of the roads that day covered, taken from the customer’s own geometry.'
+            ? 'Imported from cleaned GIS data. No GPS was recorded, so there are no measured fixes: this counts the positions of the roads that day covered, taken from the customer’s own geometry.'
             : undefined}
         >
           <div className="v">
@@ -761,7 +761,7 @@ export function TripDetail() {
               <>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                   <span style={{ width: 16, height: 4, borderRadius: 2, background: 'rgb(16,185,129)' }} />
-                  {trip.ukmBasis === 'assigned' ? 'UKM — assigned roads first covered by this trip' : 'UKM — new road this trip'}
+                  {trip.ukmBasis === 'assigned' ? 'UKM: assigned roads first covered by this trip' : 'UKM: new road this trip'}
                 </span>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 7, color: 'var(--muted)' }}>
                   <span style={{ width: 16, height: 4, borderRadius: 2, background: 'rgb(148,163,184)' }} />
@@ -780,7 +780,7 @@ export function TripDetail() {
             {alreadyDriven.hasRoad && alreadyDriven.on && (
               <span style={{ display: 'flex', alignItems: 'center', gap: 7, color: 'rgb(185,28,28)' }}>
                 <span style={{ width: 16, height: 8, borderRadius: 4, background: 'linear-gradient(90deg, rgb(220,38,38), rgb(192,38,211), rgb(37,99,235))' }} />
-                Wide band — already driven before (hover it, or see the list below)
+                Wide band: already driven before (hover it, or see the list below)
               </span>
             )}
           </div>
@@ -822,7 +822,7 @@ export function TripDetail() {
             {playback.playing ? '⏸ Pause' : '▶ Play'}
           </button>
 
-          <span style={{ fontSize: 12.5, color: 'var(--muted)', fontFamily: 'monospace', minWidth: 90 }}>
+          <span style={{ fontSize: 12.5, color: 'var(--muted)', fontVariantNumeric: 'tabular-nums', minWidth: 90 }}>
             {formatClock(playback.currentTimeMs)} / {formatClock(playback.durationMs)}
           </span>
 

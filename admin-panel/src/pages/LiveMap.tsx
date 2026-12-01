@@ -68,8 +68,8 @@ const driverState = (d: { state?: string; stale: boolean }): DriverState =>
 
 const STATE_UI: Record<DriverState, { fill: string; label: string; badge: string; hint: string }> = {
   moving:  { fill: '#059669', label: 'Moving',    badge: 'green', hint: 'Reporting a fresh GPS position' },
-  stopped: { fill: '#d97706', label: 'Stopped',   badge: 'amber', hint: 'Not moving, but the app is still reporting — parked or waiting' },
-  stale:   { fill: '#dc2626', label: 'No signal', badge: 'red',   hint: 'No GPS and no app heartbeat — we cannot account for this driver' },
+  stopped: { fill: '#d97706', label: 'Stopped',   badge: 'amber', hint: 'Not moving, but the app is still reporting: parked or waiting' },
+  stale:   { fill: '#dc2626', label: 'No signal', badge: 'red',   hint: 'No GPS and no app heartbeat: we cannot account for this driver' },
 };
 
 /** A work area a visible driver holds, as GET /api/tracking/live-areas sends it. */
@@ -511,7 +511,7 @@ export function LiveMap() {
                   <span style={{
                     background: 'var(--panel-2)', border: '1px solid var(--line-2)',
                     borderRadius: 5, padding: '1px 7px',
-                    fontSize: 11.5, fontWeight: 700, fontFamily: 'monospace',
+                    fontSize: 11.5, fontWeight: 700, fontVariantNumeric: 'tabular-nums',
                     color: 'var(--text-2)',
                   }}>
                     {d.vehicle.plateNumber}
@@ -572,7 +572,7 @@ export function LiveMap() {
                   <span style={{
                     background: 'var(--panel-2)', border: '1px solid var(--line-2)',
                     borderRadius: 5, padding: '1px 7px',
-                    fontSize: 11.5, fontWeight: 700, fontFamily: 'monospace',
+                    fontSize: 11.5, fontWeight: 700, fontVariantNumeric: 'tabular-nums',
                     color: 'var(--text-2)',
                   }}>
                     {p.vehicle.plateNumber}

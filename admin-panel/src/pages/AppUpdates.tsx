@@ -146,7 +146,7 @@ export function AppUpdates() {
         <div>
           <h1 className="page-title"><PageIcon name="upload" />App Updates</h1>
           <p style={{ margin: '4px 0 0', color: 'var(--muted)', fontSize: 13 }}>
-            Manage mobile app versions — versions appear here automatically when the app launches
+            Manage mobile app versions: versions appear here automatically when the app launches
           </p>
         </div>
         <button className="btn" onClick={() => setShowAdd(true)}>
@@ -163,7 +163,7 @@ export function AppUpdates() {
         </div>
         <div className="stat">
           <div className="icon">✅</div>
-          <div className="v">{active?.version ?? '—'}</div>
+          <div className="v">{active?.version ?? '-'}</div>
           <div className="k">Required version</div>
         </div>
         <div className="stat">
@@ -178,7 +178,7 @@ export function AppUpdates() {
         </div>
         <div className="stat">
           <div className="icon">📱</div>
-          <div className="v">{active?.platform ?? '—'}</div>
+          <div className="v">{active?.platform ?? '-'}</div>
           <div className="k">Platform</div>
         </div>
       </div>
@@ -194,7 +194,7 @@ export function AppUpdates() {
             <span className="badge green">Required version</span>
             <span style={{ fontWeight: 800, fontSize: 18, color: 'var(--brand)' }}>v{active.version}</span>
             <span style={{ color: 'var(--muted)', fontSize: 13 }}>
-              · build {active.buildNumber ?? '—'} · {active.platform}
+              · build {active.buildNumber ?? '-'} · {active.platform}
             </span>
           </div>
           {active.downloadUrl
@@ -206,7 +206,7 @@ export function AppUpdates() {
                 </a>
               </div>
             : <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: active.releaseNotes ? 6 : 0 }}>
-                No download link set — click the edit icon in the table below to add one.
+                No download link set. Click the edit icon in the table below to add one.
               </div>
           }
           {active.releaseNotes && (
@@ -234,9 +234,9 @@ export function AppUpdates() {
             {versions.map(v => (
               <tr key={v._id}>
                 <td>
-                  <span style={{ fontWeight: 700, fontFamily: 'monospace', fontSize: 14 }}>v{v.version}</span>
+                  <span style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', fontSize: 14 }}>v{v.version}</span>
                 </td>
-                <td style={{ color: 'var(--muted)' }}>{v.buildNumber ?? '—'}</td>
+                <td style={{ color: 'var(--muted)' }}>{v.buildNumber ?? '-'}</td>
                 <td>
                   <span style={{
                     background: 'var(--panel-2)', border: '1px solid var(--line-2)',
@@ -250,7 +250,7 @@ export function AppUpdates() {
                   <InlineUrlEditor v={v} onSaved={load} />
                 </td>
                 <td style={{ color: 'var(--muted)', fontSize: 13, maxWidth: 200 }}>
-                  {v.releaseNotes || <span style={{ color: 'var(--line-2)' }}>—</span>}
+                  {v.releaseNotes || <span style={{ color: 'var(--line-2)' }}>-</span>}
                 </td>
                 <td>
                   <span className={`badge ${v.isActive ? 'green' : 'gray'}`}>
@@ -285,7 +285,7 @@ export function AppUpdates() {
             {!loading && versions.length === 0 && (
               <tr>
                 <td colSpan={8} style={{ textAlign: 'center', padding: '40px 24px', color: 'var(--muted)' }}>
-                  No versions yet — launch the mobile app once and it will appear here automatically.
+                  No versions yet. Launch the mobile app once and it will appear here automatically.
                 </td>
               </tr>
             )}

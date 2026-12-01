@@ -25,7 +25,7 @@ async function resolveProjectsForCreate(req, b, finalRole) {
   if (!isAdmin(req.user)) {
     const own = (req.user.projectIds || []).map(String);
     if (!own.length) {
-      return { error: 'Your account has no project assigned — ask an admin to fix that before adding drivers.' };
+      return { error: 'Your account has no project assigned. Ask an admin to fix that before adding drivers.' };
     }
     const requested = b.projectId ? String(b.projectId) : null;
     const chosen = requested && own.includes(requested) ? requested : own[0];

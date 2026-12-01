@@ -779,7 +779,7 @@ function splitPiece({ area, links, places, opt }) {
     siteCoords[2 * i] = sx[i];
     siteCoords[2 * i + 1] = sy[i];
   }
-  if (!Delaunator) throw new Error('areaSplit: the triangulation library is still loading — await areaSplit.ready first');
+  if (!Delaunator) throw new Error('areaSplit: the triangulation library is still loading. Await areaSplit.ready first');
   const delaunay = new Delaunator(siteCoords);
   const { triangles, halfedges } = delaunay;
   const nextEdge = (e) => (e % 3 === 2 ? e - 2 : e + 1);

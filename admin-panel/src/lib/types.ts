@@ -778,6 +778,17 @@ export interface CoverageSummary {
     coveredOutAreaMeters?: number;
     targetMeters: number;
     targetLinks: number;
+    /**
+     * Each HERE functional class, each road once: the network (target rule) and what is driven.
+     * funcClass null = the delivery gives no class. See network.controller combinedCoverage.
+     */
+    byFuncClass?: {
+      funcClass: number | null;
+      targetMeters: number;
+      targetLinks: number;
+      coveredMeters: number;
+      coveredLinks: number;
+    }[];
   };
   targetMeters: number;
   targetLinks: number;

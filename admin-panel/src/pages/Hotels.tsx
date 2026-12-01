@@ -228,7 +228,7 @@ export function Hotels() {
             {located.length === 0 && <option value="">No drivers in last 48 hours</option>}
             {located.map(d => (
               <option key={d._id} value={d._id}>
-                {d.name}{d.country ? ` · ${d.country}` : ''} — {ago(d.lastSeenAt)}
+                {d.name}{d.country ? ` · ${d.country}` : ''} · {ago(d.lastSeenAt)}
               </option>
             ))}
           </select>
@@ -481,7 +481,7 @@ export function Hotels() {
                       </div>
                     </div>
                     <div style={{ color: 'var(--muted)', fontSize: 11, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {p.address ?? '—'}
+                      {p.address ?? '-'}
                     </div>
                     <div style={{ color: 'var(--muted)', fontSize: 11 }}>
                       {p.distanceKm != null ? `${p.distanceKm} km` : ''}

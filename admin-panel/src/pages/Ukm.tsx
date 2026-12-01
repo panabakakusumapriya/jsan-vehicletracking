@@ -246,7 +246,7 @@ function DriverMapView({
               <div><span style={{ color: 'var(--muted)' }}>Overlap: </span><b style={{ color: '#d97706' }}>{overlap}%</b></div>
               <div><span style={{ color: 'var(--muted)' }}>Trips: </span><b>{detail.trips}</b></div>
               {awaitingVerdict > 0 && (
-                <div title="These trips have no UKM figure yet — that is not the same as zero.">
+                <div title="These trips have no UKM figure yet: that is not the same as zero.">
                   <span style={{ color: 'var(--muted)' }}>Awaiting UKM: </span><b style={{ color: '#d97706' }}>{awaitingVerdict}</b>
                 </div>
               )}
@@ -304,18 +304,18 @@ function DriverMapView({
             <div style={{ fontWeight: 700, marginBottom: 8, fontSize: 13 }}>Legend</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
               <span style={{ width: 24, height: 4, background: ALL_TRIPS_COLOR, borderRadius: 2, flexShrink: 0, opacity: 0.7 }} />
-              <span>Everything driven ({detail?.trips ?? 0} trips — {detail?.rawKm.toLocaleString()} km)</span>
+              <span>Everything driven ({detail?.trips ?? 0} trips, {detail?.rawKm.toLocaleString()} km)</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
               <span style={{ width: 24, height: 4, background: UNIQUE_COLOR, borderRadius: 2, flexShrink: 0 }} />
-              <span>New road — UKM ({detail?.uniqueKm.toLocaleString()} km)</span>
+              <span>New road: UKM ({detail?.uniqueKm.toLocaleString()} km)</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
               <span style={{ width: 24, height: 4, background: DUPLICATE_COLOR, borderRadius: 2, flexShrink: 0 }} />
               <span>Already covered ({detail?.historicalDuplicateKm.toLocaleString()} km)</span>
             </div>
             <div style={{ marginTop: 6, color: 'var(--muted)', fontSize: 10.5, lineHeight: 1.5 }}>
-              Green is road nobody in {detail?.coverageScopeId ?? 'the coverage scope'} had driven before —<br />
+              Green is road nobody in {detail?.coverageScopeId ?? 'the coverage scope'} had driven before: <br />
               any driver, any project, including this driver's own earlier trips.<br />
               Red is road the programme already had. Colours come from the server.
             </div>
@@ -473,7 +473,7 @@ export function Ukm() {
           <h1 className="page-title"><PageIcon name="coverage" />Unique Kilometers (UKM)</h1>
           <p style={{ margin: '4px 0 0', color: 'var(--muted)', fontSize: 13, lineHeight: 1.5 }}>
             Road counted once for the whole coverage programme. A street earns UKM for the driver
-            who reached it first — any later pass, by any driver on any project in the same
+            who reached it first: any later pass, by any driver on any project in the same
             coverage scope, earns nothing.
           </p>
         </div>
@@ -539,7 +539,7 @@ export function Ukm() {
               hint="Already-covered road as a share of distinct road covered" />
             <Card label="Drivers" value={String(data.drivers.length)}
               hint={data.pendingTrips > 0
-                ? `${data.pendingTrips} trip(s) still have no UKM figure — not counted as zero`
+                ? `${data.pendingTrips} trip(s) still have no UKM figure, not counted as zero`
                 : 'All trips in range have a UKM figure'} />
           </div>
 
@@ -585,7 +585,7 @@ export function Ukm() {
                   <th style={{ textAlign: 'right' }} title="Road covered after removing repeats inside each trip">Distinct KM</th>
                   <th style={{ textAlign: 'right' }} title="Real distance re-driven within a single trip">Self-repeat KM</th>
                   <th style={{ textAlign: 'right' }} title="Distinct road the programme had already covered">Already Covered</th>
-                  <th style={{ textAlign: 'right' }} title="New road first covered by this driver — the billable figure">UKM</th>
+                  <th style={{ textAlign: 'right' }} title="New road first covered by this driver: the billable figure">UKM</th>
                   <th style={{ textAlign: 'right' }} title="Already covered, as a share of distinct road">Overlap</th>
                   <th style={{ textAlign: 'right' }} title="Trips with no figure yet, or flagged for review">Unsettled</th>
                 </tr>
@@ -603,8 +603,8 @@ export function Ukm() {
                       onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg)')}
                       onMouseLeave={e => (e.currentTarget.style.background = '')}>
                       <td style={{ fontWeight: 600 }}>{d.name}</td>
-                      <td>{d.project || '—'}</td>
-                      <td>{d.country || '—'}</td>
+                      <td>{d.project || '-'}</td>
+                      <td>{d.country || '-'}</td>
                       <td style={{ textAlign: 'right' }}>{d.trips}</td>
                       <td style={{ textAlign: 'right' }}>{d.rawKm.toLocaleString()}</td>
                       <td style={{ textAlign: 'right' }}>{d.distinctKm.toLocaleString()}</td>
@@ -613,7 +613,7 @@ export function Ukm() {
                       <td style={{ textAlign: 'right', fontWeight: 700, color: 'var(--brand)' }}>{d.uniqueKm.toLocaleString()}</td>
                       <td style={{ textAlign: 'right', color: overlap > 50 ? 'var(--red)' : '#d97706' }}>{overlap}%</td>
                       <td style={{ textAlign: 'right', color: unsettled ? '#d97706' : 'var(--muted)' }}>
-                        {unsettled || '—'}
+                        {unsettled || '-'}
                       </td>
                     </tr>
                   );

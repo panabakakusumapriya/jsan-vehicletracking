@@ -101,7 +101,7 @@ const STYLE = `
 .cert-page { min-height: 100vh; background: #eef2f7; padding: 24px 12px 40px; }
 .cert-tools { max-width: 1000px; margin: 0 auto 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .cert { max-width: 1000px; margin: 0 auto; aspect-ratio: 297 / 210; background: #fffdf7; position: relative; padding: 22px;
-  box-shadow: 0 20px 60px #0f172a26; color: #0f172a; font-family: Georgia, 'Times New Roman', serif; }
+  box-shadow: 0 20px 60px #0f172a26; color: #0f172a; font-family: inherit; }
 .cert-frame { position: absolute; inset: 18px; border: 3px solid #0050a9; outline: 1px solid #c9a227; outline-offset: -10px; }
 .cert-in { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 4% 9%; }
 .cert-logo { height: 46px; margin-bottom: 2%; }
@@ -117,7 +117,7 @@ const STYLE = `
   background: radial-gradient(circle, #e6c65c, #c9a227); color: #5a4300; display: grid; place-items: center; text-align: center;
   font-family: system-ui, sans-serif; font-weight: 900; font-size: clamp(8px, 1.1vw, 11px); letter-spacing: .08em; box-shadow: inset 0 0 0 4px #fff6, 0 4px 12px #0003; }
 .cert-sign { position: absolute; left: 9%; bottom: 10%; text-align: left; font-family: system-ui, sans-serif; font-size: clamp(9px, 1.15vw, 12px); color: #475569; }
-.cert-sign b { display: block; font-family: Georgia, serif; font-size: clamp(12px, 1.6vw, 17px); color: #0f172a; border-top: 1px solid #94a3b8; padding-top: 4px; margin-top: 18px; min-width: 180px; }
+.cert-sign b { display: block; font-size: clamp(12px, 1.6vw, 17px); color: #0f172a; border-top: 1px solid #94a3b8; padding-top: 4px; margin-top: 18px; min-width: 180px; }
 .cert-verify { position: absolute; left: 0; right: 0; bottom: 4.2%; text-align: center; font-family: system-ui, sans-serif; font-size: clamp(8px, 1vw, 11px); color: #64748b; }
 @media print {
   @page { size: A4 landscape; margin: 0; }
@@ -145,7 +145,7 @@ export function AcademyLanding() {
           <div className="acad-cap"><AppIcon name="academy" size={30} /></div>
           <div>
             <h1>JSAN Driver Academy</h1>
-            <p>Six short lessons on how the JSAN tracking app works — about 9 minutes. Pass every quick check and you get a certificate with your name on it.</p>
+            <p>Six short lessons on how the JSAN tracking app works: about 9 minutes. Pass every quick check and you get a certificate with your name on it.</p>
           </div>
         </div>
         <div className="acad-panel" style={{ marginTop: 16 }}>
@@ -167,7 +167,7 @@ export function AcademyLanding() {
                   so this signs the manager out first rather than hiding the button behind that step. */}
               <div className="acad-actions">
                 <button className="acad-btn ghost" onClick={() => { signOut(); navigate('/login?next=/driver/academy', { replace: true }); }}>
-                  Try it as a driver — signs you out, then sign in with a driver account
+                  Try it as a driver: signs you out, then sign in with a driver account
                 </button>
               </div>
             </>
@@ -236,7 +236,7 @@ export function DriverAcademy() {
       setVerdict({ correct: r.correct, explain: r.explain });
       setProgress(r.progress);
     } catch (e) {
-      setVerdict({ correct: false, explain: e instanceof Error ? e.message : 'Could not check the answer — try again' });
+      setVerdict({ correct: false, explain: e instanceof Error ? e.message : 'Could not check the answer. Try again' });
     } finally {
       setBusy(false);
     }
@@ -248,7 +248,7 @@ export function DriverAcademy() {
         <div className="acad-wrap">
           <div className="acad-panel" style={{ textAlign: 'center', padding: 36 }}>
             <div className="acad-big" style={{ background: '#ecfdf5' }}>🏆</div>
-            <h2 className="acad-card-title">Well done, {name.split(' ')[0]} — you are certified</h2>
+            <h2 className="acad-card-title">Well done, {name.split(' ')[0]}! You are certified</h2>
             <p className="acad-body">
               All {lessons.length} lessons done{progress.score != null ? ` · ${progress.score}% right first time` : ''}. Your certificate is ready.
             </p>
@@ -310,7 +310,7 @@ export function DriverAcademy() {
                 })}
                 {verdict && (
                   <div className="acad-feedback" style={{ background: verdict.correct ? '#ecfdf5' : '#fef2f2', color: verdict.correct ? '#065f46' : '#991b1b' }}>
-                    <b>{verdict.correct ? 'Correct! ' : 'Not quite — try again. '}</b>{verdict.correct ? verdict.explain : ''}
+                    <b>{verdict.correct ? 'Correct! ' : 'Not quite. Try again. '}</b>{verdict.correct ? verdict.explain : ''}
                   </div>
                 )}
               </div>
@@ -356,8 +356,8 @@ export function DriverAcademy() {
             <h1>Driver Academy</h1>
             <p>
               {finished
-                ? 'Course finished — your certificate is below. Open any lesson to refresh your memory.'
-                : `Welcome, ${name.split(' ')[0]}! ${lessons.length} short lessons on how the app works — about ${lessons.reduce((a, l) => a + l.minutes, 0)} minutes. Pass each quick check to earn your certificate.`}
+                ? 'Course finished: your certificate is below. Open any lesson to refresh your memory.'
+                : `Welcome, ${name.split(' ')[0]}! ${lessons.length} short lessons on how the app works: about ${lessons.reduce((a, l) => a + l.minutes, 0)} minutes. Pass each quick check to earn your certificate.`}
             </p>
           </div>
         </div>
@@ -448,7 +448,7 @@ export function AcademyCertificate() {
   }, [id]);
 
   useEffect(() => {
-    if (cert) document.title = `Certificate — ${cert.name} · JSAN Driver Academy`;
+    if (cert) document.title = `Certificate: ${cert.name} · JSAN Driver Academy`;
   }, [cert]);
 
   if (missing) {
@@ -467,7 +467,7 @@ export function AcademyCertificate() {
   return (
     <div className="acad cert-page"><style>{STYLE}</style>
       <div className="cert-tools">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#065f46', fontWeight: 700, fontFamily: 'system-ui' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#065f46', fontWeight: 700 }}>
           ✓ Verified certificate · {cert.certificateId}
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -490,7 +490,7 @@ export function AcademyCertificate() {
           <div className="cert-name">{cert.name}</div>
           <p className="cert-text">
             has successfully completed all {cert.lessons} lessons of the JSAN Driver Academy and has shown a working knowledge of the
-            JSAN vehicle-tracking app — automatic trip recording, keeping tracking switched on, the driver map, flagging
+            JSAN vehicle-tracking app: automatic trip recording, keeping tracking switched on, the driver map, flagging
             problem spots, working hours, and safe use on the road.
           </p>
           <div className="cert-meta">

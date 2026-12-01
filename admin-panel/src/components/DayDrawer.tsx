@@ -204,15 +204,15 @@ export function DayDrawer({
         <div className="dd-stats">
           <div><b>{day.totalTrips}</b><span>sessions</span></div>
           <div><b>{km(day.totalDistance)}</b><span>GPS distance</span></div>
-          <div><b>{snappedTotal ? km(snappedTotal) : '—'}</b><span>snapped</span></div>
-          <div className="blue"><b>{measured ? km(day.assignedUkm ?? 0) : '—'}</b><span>assigned UKM</span></div>
-          <div className="amber"><b>{measured ? km(day.outsideUkm ?? 0) : '—'}</b><span>outside UKM</span></div>
+          <div><b>{snappedTotal ? km(snappedTotal) : '-'}</b><span>snapped</span></div>
+          <div className="blue"><b>{measured ? km(day.assignedUkm ?? 0) : '-'}</b><span>assigned UKM</span></div>
+          <div className="amber"><b>{measured ? km(day.outsideUkm ?? 0) : '-'}</b><span>outside UKM</span></div>
           <div
             title={day.downtimeMs
               ? `Includes ${hm(day.downtimeMs)} of downtime the driver reported`
               : 'Every trip’s start to end, added up'}
           >
-            <b>{(day.importedTrips ?? 0) >= day.totalTrips ? '—' : hm(day.workMs)}</b>
+            <b>{(day.importedTrips ?? 0) >= day.totalTrips ? '-' : hm(day.workMs)}</b>
             <span>working hours{day.downtimeMs ? ` · incl. ${hm(day.downtimeMs)} downtime` : ''}</span>
           </div>
           <div><b>{Math.round(day.maxSpeed)}</b><span>km/h top</span></div>
@@ -248,14 +248,14 @@ export function DayDrawer({
                     {src && <span className="badge gray">{src}</span>}
                   </div>
                   <dl className="dd-facts">
-                    <div><dt>Duration</dt><dd>{t.importBatchId ? '—' : hm(tripMs(t))}</dd></div>
+                    <div><dt>Duration</dt><dd>{t.importBatchId ? '-' : hm(tripMs(t))}</dd></div>
                     <div><dt>GPS distance</dt><dd>{km(t.distanceMeters)}</dd></div>
-                    <div><dt>Snapped</dt><dd>{t.cleanedDistanceMeters != null ? `${km(t.cleanedDistanceMeters)}${t.status === 'active' ? ' so far' : ''}` : t.status === 'active' ? 'in a few min' : '—'}</dd></div>
-                    <div><dt>Assigned UKM</dt><dd className="blue">{assignedOf(t) == null ? (t.linkUkmNetworkMeters == null ? '—' : 'no area') : km(assignedOf(t) ?? 0)}</dd></div>
-                    <div><dt>Outside UKM</dt><dd className="amber">{outsideOf(t) == null ? '—' : km(outsideOf(t) ?? 0)}</dd></div>
-                    <div><dt>Max speed</dt><dd>{t.importBatchId && !t.pointCount ? '—' : `${Math.round(t.maxSpeedKmh)} km/h`}</dd></div>
-                    <div><dt>GPS points</dt><dd>{t.pointCount ? t.pointCount.toLocaleString() : '—'}</dd></div>
-                    <div><dt>Vehicle</dt><dd>{plateOf(t.vehicleId) || '—'}</dd></div>
+                    <div><dt>Snapped</dt><dd>{t.cleanedDistanceMeters != null ? `${km(t.cleanedDistanceMeters)}${t.status === 'active' ? ' so far' : ''}` : t.status === 'active' ? 'in a few min' : '-'}</dd></div>
+                    <div><dt>Assigned UKM</dt><dd className="blue">{assignedOf(t) == null ? (t.linkUkmNetworkMeters == null ? '-' : 'no area') : km(assignedOf(t) ?? 0)}</dd></div>
+                    <div><dt>Outside UKM</dt><dd className="amber">{outsideOf(t) == null ? '-' : km(outsideOf(t) ?? 0)}</dd></div>
+                    <div><dt>Max speed</dt><dd>{t.importBatchId && !t.pointCount ? '-' : `${Math.round(t.maxSpeedKmh)} km/h`}</dd></div>
+                    <div><dt>GPS points</dt><dd>{t.pointCount ? t.pointCount.toLocaleString() : '-'}</dd></div>
+                    <div><dt>Vehicle</dt><dd>{plateOf(t.vehicleId) || '-'}</dd></div>
                   </dl>
                   {on && t.status !== 'active' && <AlreadyDrivenList state={alreadyDriven} />}
                   <div className="dd-card-foot">

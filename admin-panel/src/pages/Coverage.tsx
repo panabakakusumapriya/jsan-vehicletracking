@@ -9,7 +9,7 @@ import { NameDeliveriesModal } from '../components/NameDeliveriesModal';
 import { NewImportModal, dropTarget, zipsIn } from '../components/NewImportModal';
 import { zipFiles } from '../lib/storeZip';
 import { useProjectScope } from '../components/ProjectSelect';
-import { api, uploadRaw } from '../lib/api';
+import { api, downloadFile, uploadRaw } from '../lib/api';
 import { PIN_RANK, pinAlpha, statusText, whereText, type DriverPin } from '../lib/driverPins';
 import { sessionDt } from '../lib/format';
 import { decodePolyline6 } from '../lib/polyline';
@@ -54,7 +54,7 @@ function deliveryNamer(deliveries: NetworkVersion[]) {
   for (const v of deliveries) counts.set(v.label, (counts.get(v.label) || 0) + 1);
   return (v: NetworkVersion) =>
     (counts.get(v.label) || 0) > 1
-      ? `${v.label} — ${v.counts.areas.toLocaleString()} areas, ${new Date(v.createdAt).toLocaleDateString(undefined, {
+      ? `${v.label} · ${v.counts.areas.toLocaleString()} areas, ${new Date(v.createdAt).toLocaleDateString(undefined, {
           day: 'numeric',
           month: 'short',
         })}`
@@ -483,7 +483,7 @@ export function Coverage() {
             <h3 style={{ margin: '0 0 6px' }}>No target network yet</h3>
             <p style={{ margin: '0 0 14px', color: 'var(--muted)', fontSize: 14 }}>
               Import the customer&apos;s work-area polygons and road-network shapefiles to give this
-              project a denominator — without one, distance driven has nothing to be measured against.
+              project a denominator: without one, distance driven has nothing to be measured against.
             </p>
             {canEdit && <button className="btn" onClick={() => setTab('imports')}>Import a network</button>}
           </div>
@@ -591,6 +591,13 @@ function ProgressTab({
   const [colorRoadsByDriver, setColorRoadsByDriver] = useState(false);
   /** Roads still to drive in their functional-class colour, FC1 to FC5. */
   const [colorRoadsByFc, setColorRoadsByFc] = useState(false);
+  /** Driven roads in their functional-class colour, FC1 to FC5: the customer's driven-data view. */
+  const [colorDrivenByFc, setColorDrivenByFc] = useState(false);
+  /** The KML download under way (class key, and how far it has got), and the last one's error. */
+  const [fcDownload, setFcDownload] = useState<{ key: string; text: string } | null>(null);
+  const [fcDownloadError, setFcDownloadError] = useState<string | null>(null);
+  const { user: me } = useAuth();
+  const canExportRoads = isAdminRole(me?.role) || me?.role === 'manager' || me?.role === 'team_lead';
   /** The FC key appears under its switch, low in the layers list: bring it into view when it does. */
   const revealFcKey = useCallback((el: HTMLDivElement | null) => {
     el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -1295,6 +1302,27 @@ function ProgressTab({
   // Each road once across the deliveries in view (summary.combined); the per-delivery sums
   // double-counted the roads two deliveries share.
   const covered = summary?.combined ? summary.combined.coveredMeters : summary?.coveredMeters || 0;
+  /** Driven by functional class, each road once (summary.combined.byFuncClass); empty until loaded. */
+  const drivenByClass = useMemo(
+    () => (summary?.combined?.byFuncClass || []).filter((r) => r.targetLinks > 0 || r.coveredLinks > 0),
+    [summary],
+  );
+  /** One class's driven roads as a KML ('1'..'5', 'none'), or every class as a zip of KMLs ('all'). */
+  const downloadDriven = async (key: string) => {
+    setFcDownloadError(null);
+    setFcDownload({ key, text: 'Preparing…' });
+    try {
+      await downloadFile(
+        `/api/network/versions/${scopeId}/driven-roads${key === 'all' ? '' : `?fc=${key}`}`,
+        key === 'all' ? 'driven-roads.zip' : `driven-roads-${key}.kml`,
+        (received) => setFcDownload({ key, text: received > 0 ? `${(received / 1e6).toFixed(1)} MB…` : 'Preparing…' }),
+      );
+    } catch (err) {
+      setFcDownloadError((err as Error).message || 'The download failed');
+    } finally {
+      setFcDownload(null);
+    }
+  };
   const totalAreas = summary?.totalAreas ?? version.counts.areas;
   const completedCount = summary?.completedAreas ?? 0;
   const assignedCount = summary?.assignedAreas ?? 0;
@@ -1644,7 +1672,7 @@ function ProgressTab({
             ? 'The band in their colour is the route of this drive, up to where it stopped.'
             : trail.pending
               ? pinned.trip.endedAt
-                ? 'The route of this drive is still being snapped to roads — it will appear here shortly.'
+                ? 'The route of this drive is still being snapped to roads: it will appear here shortly.'
                 : 'The route is drawn once this drive has ended and been snapped to roads.'
               : 'This drive has no snapped route to draw.'}
       </div>
@@ -1680,7 +1708,7 @@ function ProgressTab({
             tabIndex={0}
             onClick={() => setDrivenOpen(true)}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDrivenOpen(true); } }}
-            title="Customer road driven — Atlas trips and the migrated VTS data — each road counted once. Click for inside / outside the work areas."
+            title="Customer road driven: Atlas trips and the migrated VTS data, each road counted once. Click for inside / outside the work areas."
           >
             <div className="cov-strip-col">
               <div className="cov-strip-line">
@@ -1878,7 +1906,7 @@ function ProgressTab({
                   onChange={setShowPositions}
                   label="Driver positions"
                   explain={layersExplain}
-                  hint="A pin where each driver last stopped — the end of their latest drive — within the days below. Only drivers on the project now; anyone who has left is not shown."
+                  hint="A pin where each driver last stopped (the end of their latest drive) within the days below. Only drivers on the project now; anyone who has left is not shown."
                 />
                 {showPositions && (
                   <div className="cov-layer-sub">
@@ -1937,7 +1965,11 @@ function ProgressTab({
                 {roadScope !== 'off' && (
                   <LayerRow
                     on={colorRoadsByDriver}
-                    onChange={setColorRoadsByDriver}
+                    onChange={(on) => {
+                      setColorRoadsByDriver(on);
+                      // One colour per driven road: the driver's, or its class's.
+                      if (on) setColorDrivenByFc(false);
+                    }}
                     label="Tint roads by driver"
                     explain={layersExplain}
                     hint="Driven roads take the colour of the driver who drove them first."
@@ -1970,12 +2002,46 @@ function ProgressTab({
                     </span>
                   </div>
                 )}
+                {roadScope !== 'off' && (
+                  <LayerRow
+                    on={colorDrivenByFc}
+                    onChange={(on) => {
+                      setColorDrivenByFc(on);
+                      if (on) setColorRoadsByDriver(false);
+                    }}
+                    label="Colour driven roads by FC"
+                    explain={layersExplain}
+                    hint="Driven roads in the colour of their road class, with the km driven in each:"
+                  />
+                )}
+                {roadScope !== 'off' && colorDrivenByFc && (
+                  <div className="cov-status-key roads" ref={revealFcKey}>
+                    {FC_KEY.map(([fc, what]) => {
+                      const row = drivenByClass.find((r) => r.funcClass === fc);
+                      return (
+                        <span key={fc}>
+                          <i style={{ background: `rgb(${fcColor(fc).join(',')})`, height: FC_KEY_PX[fc] }} />
+                          <b>
+                            FC{fc}
+                            {row ? <span className="cov-key-km"> · {km(row.coveredMeters)} km</span> : null}
+                          </b>
+                          {layersExplain && <small>{what}, driven</small>}
+                        </span>
+                      );
+                    })}
+                    <span>
+                      <i style={{ background: '#2563EB' }} />
+                      <b>Driven, no class</b>
+                      {layersExplain && <small>a road the delivery gives no class</small>}
+                    </span>
+                  </div>
+                )}
                 <div className="cov-layer-row static">
                   <span className="cov-layer-label">
                     Colour areas by
                     {layersExplain && (
                       <small>
-                        Status (above), the customer's priority band, or — with several deliveries in view —
+                        Status (above), the customer's priority band, or (with several deliveries in view)
                         which delivery each area and road belongs to.
                       </small>
                     )}
@@ -1991,7 +2057,7 @@ function ProgressTab({
                       <button
                         className={mapMode === 'delivery' ? 'active' : ''}
                         onClick={() => setMapMode('delivery')}
-                        title="Each delivery in its own colour — its areas and its roads still to drive"
+                        title="Each delivery in its own colour: its areas and its roads still to drive"
                       >
                         Delivery
                       </button>
@@ -2104,6 +2170,7 @@ function ProgressTab({
           tracksAreaId={singleAreaId}
           colorRoadsByDriver={colorRoadsByDriver}
           colorRoadsByFc={colorRoadsByFc}
+          colorDrivenByFc={colorDrivenByFc}
           driverColorById={driverViz.byDriver}
           driverFilter={driverFilter}
           highlightAreaIds={highlightAreaIds}
@@ -2169,7 +2236,7 @@ function ProgressTab({
       {drivenOpen && summary && (
         <Modal title={`Road driven${scopeLabel ? ` · ${scopeLabel}` : ''}`} onClose={() => setDrivenOpen(false)}>
           <p className="cov-sub" style={{ marginTop: 0 }}>
-            Customer road driven — Atlas trips and the migrated VTS data — each road counted once. Inside
+            Customer road driven: Atlas trips and the migrated VTS data, each road counted once. Inside
             means within the customer&apos;s work areas; outside means on roads of the delivery that lie in no
             work area.
           </p>
@@ -2190,7 +2257,7 @@ function ProgressTab({
                 );
               })}
               <tr style={{ fontWeight: 700 }}>
-                <td>{(summary.byDelivery || []).length > 1 ? 'Total — each road once' : 'Total'}</td>
+                <td>{(summary.byDelivery || []).length > 1 ? 'Total: each road once' : 'Total'}</td>
                 <td>{km(summary.combined?.coveredInAreaMeters ?? 0)} km</td>
                 <td>{km(summary.combined?.coveredOutAreaMeters ?? 0)} km</td>
                 <td>{km(covered)} km</td>
@@ -2213,7 +2280,7 @@ function ProgressTab({
             <span className="cov-h3-tag">all deliveries combined</span>
           </h3>
           <p className="cov-sub">
-            Every delivery in view together, each road counted once even where deliveries overlap — so a
+            Every delivery in view together, each road counted once even where deliveries overlap, so a
             state can add up to less than the headline. Driven means a trip is recorded on it. Click a
             state to see it on the map.
           </p>
@@ -2268,6 +2335,90 @@ function ProgressTab({
               )}
             </>
           )}
+        </div>
+      )}
+
+      {drivenByClass.some((r) => r.funcClass !== null) && (
+        <div className="card cov-breakdown">
+          <div className="cov-fc-head">
+            <h3 className="cov-h3" style={{ margin: 0 }}>
+              Driven by road class
+              <span className="cov-h3-tag">FC1 to FC5</span>
+            </h3>
+            {canExportRoads && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={Boolean(fcDownload)}
+                onClick={() => downloadDriven('all')}
+                title="Every class with driven road, one KML file each, in a zip"
+              >
+                {fcDownload?.key === 'all' ? fcDownload.text : 'Download all classes (KML)'}
+              </button>
+            )}
+          </div>
+          <p className="cov-sub">
+            The customer&apos;s road driven so far, split by HERE functional class, each road counted once.
+            {canExportRoads && ' Each KML holds the driven roads of one class, coloured as on the map, with the link id, street, length, area and the date first driven.'}
+          </p>
+          {fcDownloadError && <div className="cov-fc-error">{fcDownloadError}</div>}
+          <table>
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th>Road network</th>
+                <th>Driven</th>
+                <th style={{ width: '26%' }}>Progress</th>
+                <th>Still to drive</th>
+                {canExportRoads && <th aria-label="Download" />}
+              </tr>
+            </thead>
+            <tbody>
+              {drivenByClass.map((r) => {
+                const label = r.funcClass === null ? 'No class' : `FC${r.funcClass}`;
+                const what = r.funcClass === null ? 'roads the delivery gives no class' : FC_KEY.find(([f]) => f === r.funcClass)?.[1];
+                const key = r.funcClass === null ? 'none' : String(r.funcClass);
+                return (
+                  <tr key={key}>
+                    <td>
+                      <div className="cov-fc-name">
+                        <i style={{ background: r.funcClass === null ? '#2563EB' : `rgb(${fcColor(r.funcClass).join(',')})` }} />
+                        <b>{label}</b>
+                      </div>
+                      <div style={{ fontSize: 11.5, color: 'var(--muted)' }}>{what}</div>
+                    </td>
+                    <td style={{ whiteSpace: 'nowrap' }}>{r.targetLinks > 0 ? `${km(r.targetMeters)} km` : '-'}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      {km(r.coveredMeters)} km
+                      <div style={{ fontSize: 11.5, color: 'var(--muted)' }}>{r.coveredLinks.toLocaleString()} roads</div>
+                    </td>
+                    <td>
+                      {r.targetMeters > 0 ? (
+                        <div className="cov-cell">
+                          <Bar value={Math.min(r.coveredMeters, r.targetMeters)} total={r.targetMeters} tone="green" />
+                          <span className="cov-pct">{Math.min(100, pct(r.coveredMeters, r.targetMeters)).toFixed(1)}%</span>
+                        </div>
+                      ) : '-'}
+                    </td>
+                    <td style={{ whiteSpace: 'nowrap' }}>{r.targetMeters > 0 ? `${km(Math.max(0, r.targetMeters - r.coveredMeters))} km` : '-'}</td>
+                    {canExportRoads && (
+                      <td style={{ textAlign: 'right' }}>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          disabled={Boolean(fcDownload) || r.coveredLinks === 0}
+                          onClick={() => downloadDriven(key)}
+                          title={r.coveredLinks === 0 ? `No ${label} road driven yet` : `The driven ${label} roads as one KML file`}
+                        >
+                          {fcDownload?.key === key ? fcDownload.text : 'KML'}
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 
@@ -2456,7 +2607,7 @@ function ImportsTab({
       <div className="cov-table-head" style={{ padding: '0 0 14px' }}>
         <p className="cov-sub" style={{ margin: 0 }}>
           A shapefile is six or seven sibling files, so each layer comes as a single .zip. Choose the
-          work areas and the road network together and they load as one delivery — it only stops to
+          work areas and the road network together and they load as one delivery: it only stops to
           ask if something is actually wrong. Roads on their own are added to the current areas.
         </p>
         {canEdit && <button className="btn" disabled={!projectId} onClick={() => setCreating(true)}>+ New import</button>}
@@ -2668,7 +2819,7 @@ function ImportDetail({
   const remove = async () => {
     if (
       !confirm(
-        'Delete this import?\n\nIts uploaded files go, and so do the work areas and roads it loaded — ' +
+        'Delete this import?\n\nIts uploaded files go, and so do the work areas and roads it loaded, ' +
           'unless drivers have been assigned, driven or signed off there, in which case those stay.'
       )
     ) return;
@@ -2737,7 +2888,7 @@ function ImportDetail({
                 (files) => {
                   const zips = zipsIn(files);
                   if (zips.length) upload(layer, layer === 'network' ? zips : zips[0]);
-                  else alert('Drop the .zip archive — a shapefile has to be zipped with its sibling files.');
+                  else alert('Drop the .zip archive: a shapefile has to be zipped with its sibling files.');
                 },
                 (o) => setDragOver(o ? layer : null),
                 !droppable
@@ -2811,10 +2962,10 @@ function ImportDetail({
                 {job.files.boundary.name && job.files.network.name
                   ? 'Both archives are in.'
                   : job.files.boundary.name
-                    ? 'Add the road network first if you have it — otherwise the areas load on their own.'
+                    ? 'Add the road network first if you have it: otherwise the areas load on their own.'
                     : job.drawZones
                       ? `Roads only: an outline is drawn round them and cut into zones of ${job.drawZones.minKm}–${job.drawZones.maxKm} km.`
-                      : 'Roads only will be added to the current work areas — add the work areas first for a new place.'}
+                      : 'Roads only will be added to the current work areas. Add the work areas first for a new place.'}
               </span>
             </>
           )}
@@ -2840,7 +2991,7 @@ function ImportDetail({
           )}
           {job.status === 'ready' && (
             <span className="cov-sub" style={{ margin: 0, alignSelf: 'center' }}>
-              Loaded and active — see the Progress and Map tabs.
+              Loaded and active. See the Progress and Map tabs.
             </span>
           )}
           <button className="btn-danger" onClick={remove}>Delete</button>
@@ -2885,12 +3036,12 @@ function DrawZonesControl({
     if (!job.drawZones || !result) return null;
     return 'error' in result ? (
       <div className="cov-issue warn" style={{ marginBottom: 14 }}>
-        The roads were loaded as one area ({job.report?.drawn?.name || 'drawn from the roads'}) — it could not be cut into
+        The roads were loaded as one area ({job.report?.drawn?.name || 'drawn from the roads'}). It could not be cut into
         zones: {result.error} Pick it on the map and use “Split into zones” to choose another size.
       </div>
     ) : (
       <div className="cov-issue ok" style={{ marginBottom: 14 }}>
-        <strong>{result.zones} zones drawn from the roads</strong> — {Math.round(result.km).toLocaleString()} km of road at{' '}
+        <strong>{result.zones} zones drawn from the roads</strong> · {Math.round(result.km).toLocaleString()} km of road at{' '}
         {job.drawZones.minKm}–{job.drawZones.maxKm} km each
         {result.unplacedKm > 0.05 ? `; ${result.unplacedKm.toFixed(1)} km on scraps too small for a zone stay outside` : ''}.
         To change the size: on the map pick a zone, “Join zones back”, then “Split into zones”.
@@ -3027,7 +3178,7 @@ function ReportView({
         <div className="cov-issue warn">
           <button className="cov-disclosure" onClick={() => setShowChecks((v) => !v)}>
             {showChecks ? '▾' : '▸'} {checks} thing{checks === 1 ? '' : 's'} worth checking
-            {!showChecks && blocking === 0 && ' — none of them block the import'}
+            {!showChecks && blocking === 0 && ', none of them block the import'}
           </button>
           {showChecks && (
             <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
@@ -3061,11 +3212,11 @@ function ReportView({
         <summary>
           Column mapping
           <span className="cov-details-hint">
-            {report.mapping.areaCode || 'codes from shape'} · {report.mapping.linkId || (hasNetwork ? 'ids from shape' : '—')} · {report.mapping.priority || 'no priority'}
+            {report.mapping.areaCode || 'codes from shape'} · {report.mapping.linkId || (hasNetwork ? 'ids from shape' : '-')} · {report.mapping.priority || 'no priority'}
           </span>
         </summary>
         <p className="cov-sub" style={{ marginTop: 10 }}>
-          Detected from the .dbf headers. Override before committing — the next delivery will not
+          Detected from the .dbf headers. Override before committing: the next delivery will not
           necessarily use the same column names.
           {!hasNetwork && ' Road-network columns are hidden because no road archive was uploaded.'}
         </p>
@@ -3083,7 +3234,7 @@ function ReportView({
                 value={job.mapping[key] || ''}
                 onChange={(e) => onPatch({ mapping: { [key]: e.target.value || null } })}
               >
-                <option value="">{key === 'areaCode' || key === 'linkId' ? '— none (made from each shape) —' : '— none —'}</option>
+                <option value="">{key === 'areaCode' || key === 'linkId' ? 'None (made from each shape)' : 'None'}</option>
                 {fieldsFor[layer].map((f) => (
                   <option key={f.name} value={f.name}>{f.name} ({f.type}{f.length})</option>
                 ))}
@@ -3103,7 +3254,7 @@ function ReportView({
           />
           <span>
             Count the {report.join.orphanLinks.toLocaleString()} link(s) outside every work area
-            ({km(report.join.orphanMeters)} km) toward the target. They are imported either way —
+            ({km(report.join.orphanMeters)} km) toward the target. They are imported either way:
             this only decides whether they are part of the denominator.
           </span>
         </label>
@@ -3124,7 +3275,7 @@ function ReportView({
           />
           <span>
             Rows that share an area code are <b>pieces of one area</b> (islands, slivers, split
-            parts) — join them into one area. Leave off when the file is several layers merged
+            parts). Join them into one area. Leave off when the file is several layers merged
             together and the repeats are copies. Changing this re-checks the files.
           </span>
         </label>
@@ -3214,9 +3365,9 @@ const AreasTable = memo(function AreasTable({
                   </span>
                 )}
               </div>
-              <div style={{ fontSize: 11, color: 'var(--muted)', fontFamily: 'monospace' }}>{a.areaCode}</div>
+              <div style={{ fontSize: 11, color: 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}>{a.areaCode}</div>
             </td>
-            <td style={{ color: 'var(--muted)' }}>{a.parentName || '—'}</td>
+            <td style={{ color: 'var(--muted)' }}>{a.parentName || '-'}</td>
             <td><span className="badge gray">P{a.priority}</span></td>
             <td>{a.targetLinks.toLocaleString()}</td>
             <td style={{ whiteSpace: 'nowrap' }}>{km(a.targetMeters)} km</td>
@@ -3374,7 +3525,7 @@ function AssignDriversModal({
       if (body?.blockers?.length) {
         setCanOverride(body.canOverride === true);
         setError(
-          `${e instanceof Error ? e.message : 'Blocked'}${body.hint ? ` — ${body.hint}` : ''}`
+          `${e instanceof Error ? e.message : 'Blocked'}${body.hint ? ` · ${body.hint}` : ''}`
         );
         return;
       }
@@ -3398,7 +3549,7 @@ function AssignDriversModal({
       </p>
       {areas.some((a) => a.coveredMeters > 0) && (
         <div className="cov-issue warn" style={{ marginBottom: 10 }}>
-          {km(areas.reduce((sum, a) => sum + a.coveredMeters, 0))} km here is already marked driven —
+          {km(areas.reduce((sum, a) => sum + a.coveredMeters, 0))} km here is already marked driven:
           coverage belongs to whoever drove a road first, so the driver will see those roads as done.
           To have {areas.length === 1 ? 'it' : 'an area'} driven again from zero, use
           {' '}<b>Clear driven data</b> on the area’s card first.

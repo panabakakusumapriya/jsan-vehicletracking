@@ -24,7 +24,7 @@ function ProjectPicker({ projects, selectedIds, onToggle }: {
   return (
     <div style={{ border: '1px solid var(--line-2)', borderRadius: 'var(--radius)', maxHeight: 160, overflowY: 'auto', background: 'var(--panel)' }}>
       {projects.length === 0 && (
-        <div style={{ padding: '10px 12px', fontSize: 12.5, color: 'var(--muted)' }}>No projects yet — add one on the Projects tab.</div>
+        <div style={{ padding: '10px 12px', fontSize: 12.5, color: 'var(--muted)' }}>No projects yet. Add one on the Projects tab.</div>
       )}
       {projects.map((p) => {
         const checked = selectedIds.includes(p._id);
@@ -165,12 +165,12 @@ export function Managers() {
                 <tr key={m._id}>
                   <td>{m.name}</td>
                   <td>{m.email}</td>
-                  <td>{m.phone || '—'}</td>
+                  <td>{m.phone || '-'}</td>
                   <td><span className="badge gray" style={{ textTransform: 'capitalize' }}>{roleLabel(m.role)}</span></td>
                   <td title={isAdminRole(m.role) ? 'Admins see every project' : projectNames.join(', ')}>
-                    {isAdminRole(m.role) ? <span className="badge green">All projects</span> : projectNames.length ? projectNames.join(', ') : '—'}
+                    {isAdminRole(m.role) ? <span className="badge green">All projects</span> : projectNames.length ? projectNames.join(', ') : '-'}
                   </td>
-                  <td>{m.role === 'team_lead' && m.managerId && typeof m.managerId === 'object' ? m.managerId.name : '—'}</td>
+                  <td>{m.role === 'team_lead' && m.managerId && typeof m.managerId === 'object' ? m.managerId.name : '-'}</td>
                   <td>{dt(m.createdAt)}</td>
                   <td>
                     <span className={`badge ${m.active ? 'green' : 'red'}`}>{m.active ? 'active' : 'inactive'}</span>
@@ -306,7 +306,7 @@ function AddUser({ managers, projects, onClose, onSaved }: {
         <div className="field">
           <label>Assign to Manager *</label>
           <select className="input" value={form.managerId} onChange={(e) => set('managerId', e.target.value)}>
-            <option value="">— Select manager —</option>
+            <option value="">Select manager</option>
             {managers.map(m => <option key={m._id} value={m._id}>{m.name} ({m.email})</option>)}
           </select>
         </div>
@@ -429,7 +429,7 @@ function EditUser({ user, managers, projects, onClose, onSaved }: {
         <div className="field">
           <label>Assign to Manager *</label>
           <select className="input" value={form.managerId} onChange={e => set('managerId', e.target.value)}>
-            <option value="">— Select manager —</option>
+            <option value="">Select manager</option>
             {managers.map(m => <option key={m._id} value={m._id}>{m.name} ({m.email})</option>)}
           </select>
         </div>
@@ -470,7 +470,7 @@ function EditUser({ user, managers, projects, onClose, onSaved }: {
 function AllProjectsNote() {
   return (
     <div style={{ fontSize: 13, padding: '10px 12px', border: '1px solid var(--line)', borderRadius: 10, background: 'var(--panel-2)', color: 'var(--text-2)' }}>
-      ✓ <b>All projects</b> — admins see every project automatically, including ones created later.
+      ✓ <b>All projects</b>: admins see every project automatically, including ones created later.
     </div>
   );
 }
