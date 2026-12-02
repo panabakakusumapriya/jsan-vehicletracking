@@ -12,6 +12,7 @@ import {
   type ViewStateChangeEvent,
 } from '@maplibre/maplibre-react-native';
 import type { MapGLArea, MapGLHandle, MapGLProps, MapGLTrail } from './mapTypes';
+import { FC_COLORS } from './mapTypes';
 
 /**
  * The vehicle: a car rendered from the 3D model the admin panel replays trips with
@@ -132,6 +133,13 @@ function fcBounds(fc: GeoJSON.FeatureCollection, start: Bounds | null): Bounds |
   return b;
 }
 
+/** Road still to drive, coloured by its feature's class (FC_COLORS); red when it has none. */
+const FC_LINE_COLOR = [
+  'match', ['get', 'fc'],
+  1, FC_COLORS[1], 2, FC_COLORS[2], 3, FC_COLORS[3], 4, FC_COLORS[4], 5, FC_COLORS[5],
+  COLOR_UNCOVERED,
+] as unknown as string;
+
 const lineWidthByZoom = (a: number, b: number, c: number, d: number) =>
   ['interpolate', ['linear'], ['zoom'], 10, a, 13, b, 16, c, 19, d] as unknown as number;
 
@@ -156,6 +164,8 @@ export const MapNative = forwardRef<MapGLHandle, MapGLProps>(function MapNative(
     onMarkerTap,
     trail = null,
     liveCovered = null,
+    hiddenFc,
+    colorByFc = false,
   }: MapGLProps,
   ref
 ) {
@@ -166,21 +176,48 @@ export const MapNative = forwardRef<MapGLHandle, MapGLProps>(function MapNative(
 
   /* ── derived GeoJSON (memoised — the library diffs on identity) ── */
 
-  const { coveredFC, uncoveredFC, roadLinesById } = useMemo(() => {
+  // As a string, so a new array with the same classes does not rebuild the road layers.
+  const hiddenKey = (hiddenFc || []).join(',');
+  const { coveredFC, uncoveredFC, roadLinesById, hiddenIds } = useMemo(() => {
     const covered: [number, number][][] = [];
     const uncovered: [number, number][][] = [];
+    // Roads still to drive, by class, for the class colours: one feature per class, not per road.
+    const uncoveredByFc = new Map<number, [number, number][][]>();
     const byId = new Map<string, [number, number][]>();
+    const hiddenSet = new Set(hiddenKey ? hiddenKey.split(',').map(Number) : []);
+    const hidden = new Set<string>();
     for (const r of roads) {
       const coords = r[3];
       if (!coords || coords.length < 2) continue;
       byId.set(r[0], coords);
+      // A class the driver switched off: not drawn, but still in byId, so nothing about matching
+      // or the live layer's lookups changes.
+      if (hiddenSet.has(r[1])) {
+        hidden.add(r[0]);
+        continue;
+      }
       // Server-confirmed OR seen driven by THIS phone just now — blue either way. The
       // server's post-trip attribution later replaces the live guess with the audited truth.
       if (r[2]) covered.push(coords);
-      else uncovered.push(coords);
+      else if (colorByFc) {
+        const fc = r[1] >= 1 && r[1] <= 5 ? r[1] : 0;
+        const list = uncoveredByFc.get(fc);
+        if (list) list.push(coords);
+        else uncoveredByFc.set(fc, [coords]);
+      } else uncovered.push(coords);
     }
-    return { coveredFC: multiLineFC(covered), uncoveredFC: multiLineFC(uncovered), roadLinesById: byId };
-  }, [roads]);
+    const todo: GeoJSON.FeatureCollection = colorByFc
+      ? {
+          type: 'FeatureCollection',
+          features: [...uncoveredByFc.entries()].map(([fc, lines]) => ({
+            type: 'Feature' as const,
+            properties: { fc },
+            geometry: { type: 'MultiLineString' as const, coordinates: lines },
+          })),
+        }
+      : multiLineFC(uncovered);
+    return { coveredFC: multiLineFC(covered), uncoveredFC: todo, roadLinesById: byId, hiddenIds: hidden };
+  }, [roads, hiddenKey, colorByFc]);
   /**
    * Finished links plus the driven pieces of unfinished ones, in ONE source.
    *
@@ -192,6 +229,7 @@ export const MapNative = forwardRef<MapGLHandle, MapGLProps>(function MapNative(
   const liveCoveredFC = useMemo(() => {
     const lines: [number, number][][] = [];
     for (const id of liveCovered?.ids ?? []) {
+      if (hiddenIds.has(id)) continue;
       const line = roadLinesById.get(id);
       if (line) lines.push(line);
     }
@@ -199,7 +237,7 @@ export const MapNative = forwardRef<MapGLHandle, MapGLProps>(function MapNative(
       if (piece.length >= 2) lines.push(piece);
     }
     return multiLineFC(lines);
-  }, [roadLinesById, liveCovered?.ids, liveCovered?.partials]);
+  }, [roadLinesById, hiddenIds, liveCovered?.ids, liveCovered?.partials]);
 
   const areasData = useMemo(() => areasFC(areas), [areas]);
   const historyFC = useMemo(() => multiLineFC(history?.lines ?? []), [history]);
@@ -409,7 +447,13 @@ export const MapNative = forwardRef<MapGLHandle, MapGLProps>(function MapNative(
         <GeoJSONSource id="roads-uncovered" data={uncoveredFC}>
           <Layer
             type="line" id="roads-uncovered"
-            paint={{ 'line-color': COLOR_UNCOVERED, 'line-width': lineWidthByZoom(0.7, 1.6, 3.4, 6), 'line-opacity': 0.95 }}
+            paint={{
+              // By class, the panel's colours (red for a road with no class); a touch wider, as a
+              // thin coloured line is harder to tell apart than a thin red one.
+              'line-color': colorByFc ? FC_LINE_COLOR : COLOR_UNCOVERED,
+              'line-width': colorByFc ? lineWidthByZoom(1, 2.2, 4, 7) : lineWidthByZoom(0.7, 1.6, 3.4, 6),
+              'line-opacity': 0.95,
+            }}
             layout={{ 'line-cap': 'round', 'line-join': 'round', visibility: showRoads ? 'visible' : 'none' }}
           />
         </GeoJSONSource>

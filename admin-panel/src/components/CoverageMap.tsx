@@ -46,6 +46,10 @@ const BLUE: [number, number, number] = [37, 99, 235];
  * priorities). Never red or blue: blue stays "driven", so progress still reads at a glance, and red
  * is what an unclassified road keeps meaning. FC1 the loudest, FC5 — by far the most road — the
  * quietest, so the network's skeleton stands out of the local streets.
+ *
+ * Copied in the driver app (JSAN-AUTO-TRACKING/src/components/mapTypes.ts FC_COLORS) and the KML
+ * export (backend services/drivenRoadsExport.js FC_HEX), so a class looks the same everywhere:
+ * change all three together.
  */
 export const FC_COLORS: Record<number, [number, number, number]> = {
   1: [249, 115, 22], // orange — motorways

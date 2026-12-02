@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "JSAN-AUTO-TRACKING",
+    "name": "Atlas Ops",
     "slug": "jsanvtsauto",
     "version": "1.0.29",
     "orientation": "portrait",
@@ -14,7 +14,7 @@
     "android": {
       "package": "com.jsan.autotracking",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0A1628",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -86,6 +86,6 @@
         "projectId": "c93779a1-773a-4616-a209-5b10f542422a"
       }
     },
-    "owner": "jsanconsulting"
+    "owner": "jsan-consulting"
   }
 }

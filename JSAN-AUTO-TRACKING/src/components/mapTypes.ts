@@ -18,6 +18,20 @@ import type { StyleProp, ViewStyle } from 'react-native';
 export type RoadTuple = [string, number, 0 | 1, [number, number][]];
 
 /**
+ * HERE functional class colours, FC1 to FC5: the SAME as the admin panel's Coverage map
+ * (admin-panel/src/components/CoverageMap.tsx FC_COLORS) and its KML export, so a class looks the
+ * same to the office and to the driver. Never red or blue: those keep meaning "to drive" and
+ * "driven". If one side changes, change both.
+ */
+export const FC_COLORS: Record<number, string> = {
+  1: '#f97316', // orange: motorways
+  2: '#ca8a04', // dark yellow
+  3: '#16a34a', // green
+  4: '#c026d3', // fuchsia
+  5: '#64748b', // slate: local streets
+};
+
+/**
  * A work area to outline. Structurally a subset of MyArea from src/lib/api.ts, so the response of
  * apiMyAreas can be passed straight through with no mapping step.
  */
@@ -145,6 +159,13 @@ export interface MapGLProps {
   /** Layer visibility. Applied live. */
   showAreas?: boolean;
   showRoads?: boolean;
+  /**
+   * Road classes (FC 1-5) switched off: their roads are not drawn, driven or not. Roads with no
+   * class are always drawn. Drawing only; matching and coverage are unaffected.
+   */
+  hiddenFc?: number[];
+  /** Draw roads still to drive in their class colour (FC_COLORS) instead of red. Driven stays blue. */
+  colorByFc?: boolean;
   /**
    * Fires when the driver stops moving the map, so the caller can persist the view. Emitted on
    * move-end after the first real user interaction — it is not a per-frame callback, and

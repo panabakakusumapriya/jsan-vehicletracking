@@ -1560,14 +1560,21 @@ select.input { cursor: pointer; }
 }
 .cov-layer-row:hover { background: var(--panel-2); }
 .cov-layer-row.on { background: var(--brand-light); color: var(--text); }
-.cov-layer-row.static { cursor: default; justify-content: space-between; }
+.cov-layer-row.static { cursor: default; justify-content: space-between; flex-wrap: wrap; row-gap: 6px; }
+/* A label beside a control ("Colour areas by" + Status / Priority / Delivery) keeps its words on one
+   line; when both do not fit, the control drops under it rather than squeezing the label. */
+.cov-layer-row.static .cov-layer-label { flex: 1 0 auto; max-width: 100%; }
 .cov-layer-row.static:hover { background: none; }
 .cov-layer-row input { position: absolute; opacity: 0; width: 0; height: 0; }
 .cov-layer-row input:checked + .cov-switch-track { background: var(--brand); }
 .cov-layer-row input:checked + .cov-switch-track .cov-switch-thumb { transform: translateX(13px); }
 .cov-layer-row input:focus-visible + .cov-switch-track { box-shadow: 0 0 0 3px var(--brand-glow); }
-.cov-layer-label { flex: 1; min-width: 0; }
-.cov-layer-label b { font-weight: 700; }
+/* Layer names read as headings: dark and semi-bold, so each switch is easy to find; the name turns
+   brand-coloured while its layer is on. Long names wrap rather than being cut off. */
+.cov-layer-label { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: var(--text); overflow-wrap: break-word; }
+.cov-layer-row.on .cov-layer-label { color: var(--brand); }
+.cov-layer-label b { font-weight: 800; }
+.cov-layer-label small { font-weight: 400; }
 .cov-layer-label small { display: block; font-size: 11px; line-height: 1.35; color: var(--muted); margin-top: 1px; }
 /* The three area colours, under the Areas switch (same palette as the polygons). */
 .cov-status-key { display: flex; flex-direction: column; gap: 4px; padding: 2px 8px 6px 48px; }

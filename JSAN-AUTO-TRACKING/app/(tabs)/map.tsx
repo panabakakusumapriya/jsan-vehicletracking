@@ -5,6 +5,8 @@ import {
   ActivityIndicator,
   Linking,
   Modal,
+  Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -24,7 +26,7 @@ import {
   type MapPrefs,
 } from '@/src/lib/mapPrefs';
 import { API_BASE_URL, IS_CUSTOM_API } from '@/src/lib/config';
-import { type MapGLHandle, type MapGLHistory, type MapGLMarkers, type MapGLTrace, type MapGLTrail, type RoadTuple } from '@/src/components/mapTypes';
+import { FC_COLORS, type MapGLHandle, type MapGLHistory, type MapGLMarkers, type MapGLTrace, type MapGLTrail, type RoadTuple } from '@/src/components/mapTypes';
 import { DriverMap } from '@/src/components/DriverMap';
 import { BottomSheet, type BottomSheetHandle } from '@/src/components/BottomSheet';
 import {
@@ -1502,6 +1504,30 @@ export default function MapScreen() {
    * Map controls. Deliberately an overlay on the map rather than a separate screen: a driver
    * checking their patch should not have to navigate away to change what they are looking at.
    */
+  /**
+   * The road classes (HERE FC1 to FC5) the driver's roads actually have, with how many of each are
+   * still to drive. Empty when the delivery gives no class, and then the switches do not appear.
+   */
+  const fcClasses = useMemo(() => {
+    const todo = new Map<number, number>();
+    for (const r of roads) {
+      const fc = r[1];
+      if (!(fc >= 1 && fc <= 5)) continue;
+      const done = r[2] === 1 || liveCovered.ids.has(r[0]);
+      todo.set(fc, (todo.get(fc) ?? 0) + (done ? 0 : 1));
+    }
+    return [...todo.entries()].sort((a, b) => a[0] - b[0]).map(([fc, n]) => ({ fc, todo: n }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roads, liveCovered.version]);
+  /** Class colours on: only when the roads have classes to colour. */
+  const fcColoured = prefs.colorByFc && fcClasses.length > 0;
+  /** Classes switched off that this driver's roads actually have: what the legend owns up to. */
+  const hiddenHere = fcClasses.filter((c) => prefs.hiddenFc.includes(c.fc)).map((c) => c.fc);
+  const toggleFc = (fc: number) => {
+    const hidden = prefs.hiddenFc.includes(fc) ? prefs.hiddenFc.filter((f) => f !== fc) : [...prefs.hiddenFc, fc];
+    updatePrefs({ hiddenFc: [...new Set(hidden)].sort() });
+  };
+
   const controls = (
     <View style={[s.ctrlWrap, { top: insets.top + 10 }]} pointerEvents="box-none">
       <View style={s.ctrlStack}>
@@ -1543,68 +1569,115 @@ export default function MapScreen() {
         )}
       </View>
 
-      {showControls && (
-        <View style={s.panel}>
-          <Text style={s.panelTitle}>Layers</Text>
-          <TouchableOpacity style={s.panelRow} onPress={() => updatePrefs({ showAreas: !prefs.showAreas })}>
-            <Text style={s.panelLabel}>Geofences</Text>
-            <Text style={[s.panelState, prefs.showAreas && s.panelStateOn]}>{prefs.showAreas ? 'ON' : 'OFF'}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={s.panelRow} onPress={() => updatePrefs({ showRoads: !prefs.showRoads })}>
-            <Text style={s.panelLabel}>Roads</Text>
-            <Text style={[s.panelState, prefs.showRoads && s.panelStateOn]}>{prefs.showRoads ? 'ON' : 'OFF'}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={s.panelRow} onPress={() => setFollowMeOn(!prefs.followMe)}>
-            <Text style={s.panelLabel}>📍 Follow Me</Text>
-            <Text style={[s.panelState, prefs.followMe && s.panelStateOn]}>{prefs.followMe ? 'ON' : 'OFF'}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={s.panelRow} onPress={() => setHeadingUp(!prefs.headingUp)}>
-            <Text style={s.panelLabel}>🧭 Rotate with driving direction</Text>
-            <Text style={[s.panelState, prefs.headingUp && s.panelStateOn]}>{prefs.headingUp ? 'ON' : 'OFF'}</Text>
-          </TouchableOpacity>
-          {/* Cycles Off → 7 d → 30 d → 90 d. A window, not a toggle, because "everything I have ever
-              driven" is megabytes on a metered plan and a month is what a driver actually asks for. */}
-          <TouchableOpacity
-            style={s.panelRow}
-            onPress={() => updatePrefs({ historyDays: nextHistoryDays(prefs.historyDays) })}
-            accessibilityLabel="Route history window"
-          >
-            <Text style={s.panelLabel}>History</Text>
-            <Text style={[s.panelState, prefs.historyDays > 0 && s.panelStateOn]}>{historyLabel(prefs.historyDays)}</Text>
-          </TouchableOpacity>
+      {/* Layers as a bottom sheet. It was a dropdown under the ☰ button, and with the road classes
+          added it ran down over the stats sheet at the bottom of the screen. A Modal sits above
+          everything, scrolls when it is taller than the screen allows, and closes on the backdrop,
+          the Done button or Android's back. Plain React Native: no new native module. */}
+      <Modal visible={showControls} transparent animationType="slide" onRequestClose={() => setShowControls(false)}>
+        <View style={s.layersRoot}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setShowControls(false)} accessibilityLabel="Close map layers" />
+          <View style={[s.layersSheet, { maxHeight: Math.round(winH * 0.8), paddingBottom: insets.bottom + 16 }]}>
+            <View style={s.layersGrip} />
+            <View style={s.layersHead}>
+              <Text style={s.layersTitle}>Map layers</Text>
+              <TouchableOpacity onPress={() => setShowControls(false)} style={s.layersDone} accessibilityLabel="Done">
+                <Text style={s.layersDoneText}>Done</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={s.layersScroll} contentContainerStyle={s.layersBody} showsVerticalScrollIndicator={false}>
+              <TouchableOpacity style={s.panelRow} onPress={() => updatePrefs({ showAreas: !prefs.showAreas })}>
+                <Text style={s.panelLabel}>Geofences</Text>
+                <Text style={[s.panelState, prefs.showAreas && s.panelStateOn]}>{prefs.showAreas ? 'ON' : 'OFF'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={s.panelRow} onPress={() => updatePrefs({ showRoads: !prefs.showRoads })}>
+                <Text style={s.panelLabel}>Roads</Text>
+                <Text style={[s.panelState, prefs.showRoads && s.panelStateOn]}>{prefs.showRoads ? 'ON' : 'OFF'}</Text>
+              </TouchableOpacity>
+              {/* Road classes, when the delivery's roads have them: the driver switches off what they
+                  are not covering yet, to see the class they want to finish first. */}
+              {prefs.showRoads && fcClasses.length > 0 && (
+                <View style={s.fcBox}>
+                  <TouchableOpacity style={s.panelRow} onPress={() => updatePrefs({ colorByFc: !prefs.colorByFc })}>
+                    <Text style={s.panelLabel}>Colour roads by FC</Text>
+                    <Text style={[s.panelState, prefs.colorByFc && s.panelStateOn]}>{prefs.colorByFc ? 'ON' : 'OFF'}</Text>
+                  </TouchableOpacity>
+                  <Text style={s.fcTitle}>Road classes · tap to show or hide</Text>
+                  <View style={s.fcRow}>
+                    {fcClasses.map((c) => {
+                      const on = !prefs.hiddenFc.includes(c.fc);
+                      return (
+                        <TouchableOpacity
+                          key={c.fc}
+                          style={[s.fcChip, on && s.fcChipOn]}
+                          onPress={() => toggleFc(c.fc)}
+                          accessibilityRole="switch"
+                          accessibilityState={{ checked: on }}
+                          accessibilityLabel={`FC${c.fc} roads, ${c.todo} to drive`}
+                        >
+                          <View style={s.fcChipHead}>
+                            <View style={[s.fcChipDot, { backgroundColor: FC_COLORS[c.fc] }, !on && s.fcChipDotOff]} />
+                            <Text style={[s.fcChipLabel, on && s.fcChipLabelOn]}>FC{c.fc}</Text>
+                          </View>
+                          <Text style={[s.fcChipCount, on && s.fcChipCountOn]}>{c.todo.toLocaleString()} to drive</Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
+              )}
+              <TouchableOpacity style={s.panelRow} onPress={() => setFollowMeOn(!prefs.followMe)}>
+                <Text style={s.panelLabel}>📍 Follow Me</Text>
+                <Text style={[s.panelState, prefs.followMe && s.panelStateOn]}>{prefs.followMe ? 'ON' : 'OFF'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={s.panelRow} onPress={() => setHeadingUp(!prefs.headingUp)}>
+                <Text style={s.panelLabel}>🧭 Rotate with driving direction</Text>
+                <Text style={[s.panelState, prefs.headingUp && s.panelStateOn]}>{prefs.headingUp ? 'ON' : 'OFF'}</Text>
+              </TouchableOpacity>
+              {/* Cycles Off → 7 d → 30 d → 90 d. A window, not a toggle, because "everything I have ever
+                  driven" is megabytes on a metered plan and a month is what a driver actually asks for. */}
+              <TouchableOpacity
+                style={s.panelRow}
+                onPress={() => updatePrefs({ historyDays: nextHistoryDays(prefs.historyDays) })}
+                accessibilityLabel="Route history window"
+              >
+                <Text style={s.panelLabel}>History</Text>
+                <Text style={[s.panelState, prefs.historyDays > 0 && s.panelStateOn]}>{historyLabel(prefs.historyDays)}</Text>
+              </TouchableOpacity>
 
-          {/* The background-map picker is hidden while there is only one style to pick. It renders
-              again automatically if another is added to BASEMAPS — see src/lib/mapPrefs.ts. */}
-          {BASEMAPS.length > 1 && (
-            <>
-              <Text style={[s.panelTitle, { marginTop: 10 }]}>Background map</Text>
-              {BASEMAPS.map((b) => (
-                <TouchableOpacity key={b.id} style={s.panelRow} onPress={() => updatePrefs({ basemap: b.id })}>
-                  <Text style={s.panelLabel}>{b.label}</Text>
-                  <Text style={[s.panelState, prefs.basemap === b.id && s.panelStateOn]}>
-                    {prefs.basemap === b.id ? '●' : '○'}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </>
-          )}
+              {/* The background-map picker is hidden while there is only one style to pick. It renders
+                  again automatically if another is added to BASEMAPS — see src/lib/mapPrefs.ts. */}
+              {BASEMAPS.length > 1 && (
+                <>
+                  <Text style={[s.panelTitle, { marginTop: 10 }]}>Background map</Text>
+                  {BASEMAPS.map((b) => (
+                    <TouchableOpacity key={b.id} style={s.panelRow} onPress={() => updatePrefs({ basemap: b.id })}>
+                      <Text style={s.panelLabel}>{b.label}</Text>
+                      <Text style={[s.panelState, prefs.basemap === b.id && s.panelStateOn]}>
+                        {prefs.basemap === b.id ? '●' : '○'}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </>
+              )}
 
-          {/* Credits the licences ask for: the car model is CC BY (see scripts/render-car-sprite.mjs),
-              and OpenStreetMap's ODbL requires its notice wherever its data is shown. */}
-          <View style={s.credits}>
-            <Text style={s.creditsTitle}>Credits</Text>
-            <Text style={s.creditsText}>Car model: “Car” by Google, via Poly Pizza (CC BY)</Text>
-            <Text style={s.creditsText}>Map tiles: OpenFreeMap</Text>
-            <Text
-              style={[s.creditsText, s.creditsLink]}
-              onPress={() => Linking.openURL('https://www.openstreetmap.org/copyright')}
-              accessibilityRole="link"
-            >
-              Map data © OpenStreetMap contributors
-            </Text>
+              {/* Credits the licences ask for: the car model is CC BY (see scripts/render-car-sprite.mjs),
+                  and OpenStreetMap's ODbL requires its notice wherever its data is shown. */}
+              <View style={s.credits}>
+                <Text style={s.creditsTitle}>Credits</Text>
+                <Text style={s.creditsText}>Car model: “Car” by Google, via Poly Pizza (CC BY)</Text>
+                <Text style={s.creditsText}>Map tiles: OpenFreeMap</Text>
+                <Text
+                  style={[s.creditsText, s.creditsLink]}
+                  onPress={() => Linking.openURL('https://www.openstreetmap.org/copyright')}
+                  accessibilityRole="link"
+                >
+                  Map data © OpenStreetMap contributors
+                </Text>
+              </View>
+            </ScrollView>
           </View>
         </View>
-      )}
+      </Modal>
     </View>
   );
 
@@ -1622,14 +1695,21 @@ export default function MapScreen() {
 
   const roadStats = useMemo(() => {
     let covered = 0;
+    let total = 0;
+    const hidden = new Set(prefs.hiddenFc);
     // Whole links only. A street the driver is halfway down is drawn half blue but is not
     // counted as done, because it is not — counting it would be the same lie the old
     // mark-the-whole-link behaviour told, just in a number instead of a colour.
-    for (const r of roads) if (r[2] === 1 || liveCovered.ids.has(r[0])) covered += 1;
-    return { total: roads.length, covered, todo: roads.length - covered };
+    // Only the classes on the map count: the legend describes what the driver is looking at.
+    for (const r of roads) {
+      if (hidden.has(r[1])) continue;
+      total += 1;
+      if (r[2] === 1 || liveCovered.ids.has(r[0])) covered += 1;
+    }
+    return { total, covered, todo: total - covered };
     // `version` is the change signal for the id set, which is replaced rather than compared.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roads, liveCovered.version]);
+  }, [roads, liveCovered.version, prefs.hiddenFc]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -1688,15 +1768,35 @@ export default function MapScreen() {
         </View>
       ) : (
         <>
-          <View style={s.legendItem}>
-            <View style={[s.legendDot, { backgroundColor: C.roadTodo }]} />
-            <Text style={s.legendText}>To drive{roadStats.total ? ` ${roadStats.todo.toLocaleString()}` : ''}</Text>
-          </View>
+          {fcColoured ? (
+            // Class colours on: one swatch per class on the map, with what is left of it to drive.
+            fcClasses
+              .filter((c) => !hiddenHere.includes(c.fc))
+              .map((c) => (
+                <View key={c.fc} style={s.legendItem}>
+                  <View style={[s.legendDot, { backgroundColor: FC_COLORS[c.fc] }]} />
+                  <Text style={s.legendText}>FC{c.fc} to drive {c.todo.toLocaleString()}</Text>
+                </View>
+              ))
+          ) : (
+            <View style={s.legendItem}>
+              <View style={[s.legendDot, { backgroundColor: C.roadTodo }]} />
+              <Text style={s.legendText}>To drive{roadStats.total ? ` ${roadStats.todo.toLocaleString()}` : ''}</Text>
+            </View>
+          )}
           <View style={s.legendItem}>
             <View style={[s.legendDot, { backgroundColor: C.roadDone }]} />
             <Text style={s.legendText}>Covered{roadStats.total ? ` ${roadStats.covered.toLocaleString()}` : ''}</Text>
           </View>
         </>
+      )}
+      {/* Owned up to in the legend, so a map with classes switched off never reads as missing roads. */}
+      {hiddenHere.length > 0 && (
+        <View style={s.legendItem}>
+          <Text style={[s.legendText, s.legendFcNote]}>
+            Showing {fcClasses.filter((c) => !hiddenHere.includes(c.fc)).map((c) => `FC${c.fc}`).join(', ') || 'no class'} only
+          </Text>
+        </View>
       )}
       <View style={s.legendItem}>
         <View style={[s.legendDot, { backgroundColor: C.roadTrace }]} />
@@ -1880,6 +1980,8 @@ export default function MapScreen() {
           initialCamera={initialCameraRef.current}
           showAreas={prefs.showAreas}
           showRoads={prefs.showRoads}
+          hiddenFc={prefs.hiddenFc}
+          colorByFc={fcColoured}
           onCamera={onCamera}
           roads={roads}
           areas={areas}
@@ -2183,6 +2285,22 @@ const s = StyleSheet.create({
   },
   markerBtnDangerTxt: { fontSize: 13.5, color: '#ffffff', fontWeight: '800' },
   sheetBackdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'flex-end' },
+  /* Map layers sheet. */
+  layersRoot:  { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'flex-end' },
+  layersSheet: {
+    backgroundColor: '#ffffff', borderTopLeftRadius: 16, borderTopRightRadius: 16,
+    paddingTop: 8,
+  },
+  layersGrip:  { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#cbd5e1', marginBottom: 6 },
+  layersHead:  {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: 16, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: '#f1f5f9',
+  },
+  layersTitle: { fontSize: 16, fontWeight: '800', color: '#0f172a' },
+  layersDone:  { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8, backgroundColor: '#ede9fe' },
+  layersDoneText: { fontSize: 13.5, fontWeight: '800', color: '#5b21b6' },
+  layersScroll: { flexGrow: 0 },
+  layersBody:  { paddingHorizontal: 16, paddingTop: 4 },
   sheet: {
     backgroundColor: '#ffffff', borderTopLeftRadius: 16, borderTopRightRadius: 16,
     paddingHorizontal: 16, paddingTop: 14, paddingBottom: 28,
@@ -2241,30 +2359,38 @@ const s = StyleSheet.create({
   ctrlBtnOn:  { backgroundColor: '#ede9fe', borderColor: '#7c3aed' },
   ctrlBtnNav: { backgroundColor: '#7c3aed', borderColor: '#5b21b6' },
   ctrlIcon:   { fontSize: 18, fontWeight: '700', color: '#0f172a' },
-  panel: {
-    marginTop: 8, minWidth: 178,
-    backgroundColor: 'rgba(255,255,255,0.98)',
-    borderRadius: 12, borderWidth: 1, borderColor: '#e2e8f0',
-    paddingVertical: 8, paddingHorizontal: 10,
-    shadowColor: '#0f172a', shadowOpacity: 0.2, shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 }, elevation: 5,
-  },
   panelTitle: {
     fontSize: 10, fontWeight: '800', color: '#94a3b8',
     letterSpacing: 0.7, textTransform: 'uppercase', marginBottom: 4,
   },
+  // Rows of the Map layers sheet: full-width, thumb-sized.
   panelRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingVertical: 7,
+    paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#f1f5f9',
   },
   panelLabel:   { fontSize: 13.5, color: '#0f172a', fontWeight: '600' },
   // Capped so the small print wraps instead of widening the whole Layers panel across the map.
-  credits:      { marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#e2e8f0', gap: 2, maxWidth: 230 },
+  credits:      { marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#e2e8f0', gap: 2 },
   creditsTitle: { fontSize: 10.5, fontWeight: '800', color: '#94a3b8', letterSpacing: 0.6, textTransform: 'uppercase', marginBottom: 2 },
   creditsText:  { fontSize: 10.5, color: '#64748b', lineHeight: 14 },
   creditsLink:  { color: '#2563eb' },
   panelState:   { fontSize: 12, fontWeight: '800', color: '#94a3b8' },
   panelStateOn: { color: '#7c3aed' },
+  /* Road class switches (FC1 to FC5) in the Layers panel. Capped like the credits so the panel does
+     not widen across the map. */
+  fcBox:          { paddingTop: 4, paddingBottom: 6 },
+  fcTitle:        { fontSize: 11, color: '#64748b', fontWeight: '600', marginBottom: 6 },
+  fcRow:          { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  fcChip:         { paddingVertical: 5, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1, borderColor: '#e2e8f0', backgroundColor: '#f8fafc', minWidth: 66 },
+  fcChipOn:       { borderColor: '#7c3aed', backgroundColor: '#ede9fe' },
+  fcChipLabel:    { fontSize: 13, fontWeight: '800', color: '#94a3b8' },
+  fcChipLabelOn:  { color: '#5b21b6' },
+  fcChipCount:    { fontSize: 10, color: '#94a3b8', marginTop: 1 },
+  fcChipCountOn:  { color: '#6d28d9' },
+  legendFcNote:   { color: '#5b21b6', fontWeight: '700' },
+  fcChipHead:     { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  fcChipDot:      { width: 14, height: 4, borderRadius: 2 },
+  fcChipDotOff:   { opacity: 0.35 },
 
   /* Emptiness as a note OVER the map, never instead of it. Bottom-left so it does not collide with
      the control stack on the right, and pointerEvents:none so it can never swallow a map gesture.

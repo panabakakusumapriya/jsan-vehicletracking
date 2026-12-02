@@ -49,6 +49,13 @@ export interface MapPrefs {
   headingUp: boolean;
   /** Follow Me: the camera keeps the vehicle on screen while it drives. Off = pan and zoom freely. */
   followMe: boolean;
+  /**
+   * Road classes (HERE FC1 to FC5) the driver has switched off, so the map shows only the classes
+   * they are covering first. Display only: driving a hidden road still counts. Empty = all shown.
+   */
+  hiddenFc: number[];
+  /** Roads still to drive in their class colour (the admin panel's FC colours); driven stays blue. */
+  colorByFc: boolean;
   /** Last camera position, [lon, lat]. Undefined until the driver has moved the map once. */
   center?: [number, number];
   zoom?: number;
@@ -61,6 +68,8 @@ export const DEFAULT_PREFS: MapPrefs = {
   historyDays: 30,
   headingUp: true,
   followMe: true,
+  hiddenFc: [],
+  colorByFc: true,
 };
 
 const ROOT_DIR_NAME = 'jsan-map';
@@ -115,6 +124,10 @@ function coerce(raw: unknown): MapPrefs {
     showRoads: typeof p.showRoads === 'boolean' ? p.showRoads : DEFAULT_PREFS.showRoads,
     headingUp: typeof p.headingUp === 'boolean' ? p.headingUp : DEFAULT_PREFS.headingUp,
     followMe: typeof p.followMe === 'boolean' ? p.followMe : DEFAULT_PREFS.followMe,
+    hiddenFc: Array.isArray(p.hiddenFc)
+      ? [...new Set(p.hiddenFc.filter((f) => Number.isInteger(f) && f >= 1 && f <= 5))].sort()
+      : [],
+    colorByFc: typeof p.colorByFc === 'boolean' ? p.colorByFc : DEFAULT_PREFS.colorByFc,
     historyDays: HISTORY_OPTIONS.includes(p.historyDays as HistoryDays)
       ? (p.historyDays as HistoryDays)
       : DEFAULT_PREFS.historyDays,
