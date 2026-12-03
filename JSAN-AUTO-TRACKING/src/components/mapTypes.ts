@@ -20,15 +20,16 @@ export type RoadTuple = [string, number, 0 | 1, [number, number][]];
 /**
  * HERE functional class colours, FC1 to FC5: the SAME as the admin panel's Coverage map
  * (admin-panel/src/components/CoverageMap.tsx FC_COLORS) and its KML export, so a class looks the
- * same to the office and to the driver. Never red or blue: those keep meaning "to drive" and
- * "driven". If one side changes, change both.
+ * same to the office and to the driver. Never blue (driven), green (your route), cyan (earlier
+ * trips), amber (outside your area) or black (area outlines). FC5, most of the road, is the classic
+ * "to drive" red. If one side changes, change all three.
  */
 export const FC_COLORS: Record<number, string> = {
   1: '#f97316', // orange: motorways
   2: '#ca8a04', // dark yellow
-  3: '#16a34a', // green
+  3: '#6d28d9', // violet (was green: looked like the green "your route" line)
   4: '#c026d3', // fuchsia
-  5: '#64748b', // slate: local streets
+  5: '#dc2626', // red, the classic "to drive" red (was slate: too faint): local streets
 };
 
 /**

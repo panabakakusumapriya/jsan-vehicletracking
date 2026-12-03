@@ -2105,6 +2105,13 @@ function ProgressTab({
                       <b>Driven, no class</b>
                       {layersExplain && <small>a road the delivery gives no class</small>}
                     </span>
+                    {!colorRoadsByFc && (
+                      <span>
+                        <i style={{ background: 'rgb(176,186,200)' }} />
+                        <b>Still to drive</b>
+                        {layersExplain && <small>grey here, so it is not mistaken for red FC5</small>}
+                      </span>
+                    )}
                   </div>
                 )}
                 <div className="cov-layer-row static">

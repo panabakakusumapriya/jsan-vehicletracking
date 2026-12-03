@@ -133,7 +133,7 @@ const linkIds = (kml) => placemarks(kml).map((pm) => field(pm, 'LINK_ID')).sort(
   const k3 = fc3.body.toString('utf8');
   assert(linkIds(k3).join() === '200,300,301', `only FC3 roads that are driven, the shared one once, the vanished one left out (got ${linkIds(k3).join()})`);
   assert(!k3.includes('Never Driven St'), 'an undriven FC3 road is not in the file');
-  assert(k3.includes('<color>ff4aa316</color>'), 'FC3 lines in the map\'s FC3 green, as KML aabbggrr');
+  assert(k3.includes('<color>ffd9286d</color>'), 'FC3 lines in the map\'s FC3 violet, as KML aabbggrr');
   const pon = placemarks(k3).find((pm) => field(pm, 'LINK_ID') === '300');
   assert(field(pon, 'ST_NAME') === 'Ponsonby Rd' && field(pon, 'FUNC_CLASS') === '3' && field(pon, 'AREA') === 'AKL-01',
     'each road carries its street, class and area');

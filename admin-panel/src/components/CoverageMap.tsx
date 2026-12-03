@@ -43,9 +43,11 @@ const BLUE: [number, number, number] = [37, 99, 235];
 /**
  * Roads still to drive by HERE functional class, when "Colour roads by FC" is on (asked for by the
  * client for the Asia deliveries — HK, Macao, Vietnam — where FC1 to FC5 are driven as separate
- * priorities). Never red or blue: blue stays "driven", so progress still reads at a glance, and red
- * is what an unclassified road keeps meaning. FC1 the loudest, FC5 — by far the most road — the
- * quietest, so the network's skeleton stands out of the local streets.
+ * priorities). Never blue: blue stays "driven", so progress still reads at a glance.
+ *
+ * 2026-12-03: FC3 was green and FC5 slate. On the phone the drive in progress is a green line, so
+ * green FC3 roads read as already driven, and slate FC5 (by far the most road) barely showed. FC5 is
+ * now the red every road to drive used to be, and FC3 violet, a hue no other map line uses.
  *
  * Copied in the driver app (JSAN-AUTO-TRACKING/src/components/mapTypes.ts FC_COLORS) and the KML
  * export (backend services/drivenRoadsExport.js FC_HEX), so a class looks the same everywhere:
@@ -54,11 +56,16 @@ const BLUE: [number, number, number] = [37, 99, 235];
 export const FC_COLORS: Record<number, [number, number, number]> = {
   1: [249, 115, 22], // orange — motorways
   2: [202, 138, 4], // dark yellow — the bright one sank into the yellow of an unassigned area
-  3: [22, 163, 74], // green
+  3: [109, 40, 217], // violet (was green: read as the phone's green "your route" line)
   4: [192, 38, 211], // fuchsia
-  5: [100, 116, 139], // slate — local streets
+  5: [220, 38, 38], // red, the classic "to drive" red (was slate: too faint) — local streets
 };
 const FC_UNKNOWN: [number, number, number] = [148, 163, 184];
+/**
+ * Roads still to drive while only "Colour driven roads by FC" is on: FC5 driven is red now, so the
+ * usual red for "to drive" would read as driven FC5. Light grey keeps them apart.
+ */
+const TODO_GREY: [number, number, number] = [176, 186, 200];
 
 /**
  * How each road layer is drawn: metres (so a road grows as you zoom in), never thinner than `min`
@@ -867,7 +874,7 @@ export function CoverageMap({
     return nets.map((net) => {
       const per = roadState?.coveredBy.get(net.versionId);
       // Coloured by delivery: its roads still to drive take the delivery's colour; driven stays blue.
-      const todoColor = (mode === 'delivery' && deliveryColors?.[net.versionId]) || RED;
+      const todoColor = (mode === 'delivery' && deliveryColors?.[net.versionId]) || (colorDrivenByFc && !colorRoadsByFc ? TODO_GREY : RED);
       // Per area: 1 held by a driver, 2 signed off.
       const flags = new Uint8Array(net.areas.length);
       net.areas.forEach((a, i) => {
@@ -1732,7 +1739,7 @@ export function CoverageMap({
                   ? `linear-gradient(90deg, ${[1, 2, 3, 4, 5].map((f) => `rgb(${fcColor(f).join(',')})`).join(', ')})`
                   : mode === 'delivery' && deliveryColors && Object.keys(deliveryColors).length
                     ? `linear-gradient(90deg, ${[...Object.values(deliveryColors), ...Object.values(deliveryColors)].slice(0, Math.max(2, Math.min(4, Object.keys(deliveryColors).length))).map((c) => `rgb(${c.join(',')})`).join(', ')})`
-                    : `rgb(${RED.join(',')})`,
+                    : `rgb(${(colorDrivenByFc ? TODO_GREY : RED).join(',')})`,
               }}
             />
             <span>{colorRoadsByFc ? 'to drive (road class)' : mode === 'delivery' ? 'to drive (delivery’s colour)' : 'to drive'}</span>
