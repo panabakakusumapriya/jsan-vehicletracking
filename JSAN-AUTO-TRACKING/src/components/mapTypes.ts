@@ -28,7 +28,7 @@ export const FC_COLORS: Record<number, string> = {
   1: '#f97316', // orange: motorways
   2: '#ca8a04', // dark yellow
   3: '#6d28d9', // violet (was green: looked like the green "your route" line)
-  4: '#c026d3', // fuchsia
+  4: '#7a4a24', // chocolate brown (was fuchsia: too close to violet FC3)
   5: '#dc2626', // red, the classic "to drive" red (was slate: too faint): local streets
 };
 

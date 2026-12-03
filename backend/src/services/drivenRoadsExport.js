@@ -19,7 +19,7 @@ const { timezoneFromCoords } = require('../utils/tzFromCoords');
  */
 
 /** Same colours as the Coverage map (CoverageMap FC_COLORS), so a file reads like the screen. */
-const FC_HEX = { 1: '#f97316', 2: '#ca8a04', 3: '#6d28d9', 4: '#c026d3', 5: '#dc2626', 0: '#2563eb' };
+const FC_HEX = { 1: '#f97316', 2: '#ca8a04', 3: '#6d28d9', 4: '#7a4a24', 5: '#dc2626', 0: '#2563eb' };
 /** FC1 heaviest, as on the map: the network's skeleton reads before its colour does. */
 const FC_WIDTH = { 1: 5, 2: 4.5, 3: 4, 4: 3.5, 5: 3, 0: 3 };
 const FC_NAME = {

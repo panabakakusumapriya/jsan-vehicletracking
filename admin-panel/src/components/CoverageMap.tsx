@@ -57,7 +57,7 @@ export const FC_COLORS: Record<number, [number, number, number]> = {
   1: [249, 115, 22], // orange — motorways
   2: [202, 138, 4], // dark yellow — the bright one sank into the yellow of an unassigned area
   3: [109, 40, 217], // violet (was green: read as the phone's green "your route" line)
-  4: [192, 38, 211], // fuchsia
+  4: [122, 74, 36], // chocolate brown (was fuchsia: too close to violet FC3)
   5: [220, 38, 38], // red, the classic "to drive" red (was slate: too faint) — local streets
 };
 const FC_UNKNOWN: [number, number, number] = [148, 163, 184];
