@@ -208,8 +208,8 @@ export function Login() {
 
   /**
    * Where a signed-in account lands. Admins and superadmins open the fleet Dashboard; managers and
-   * team leads open the Live Map, because the Dashboard is admin-only (panel and API alike) and
-   * would only bounce them there. Drivers go to the driver portal, or back to a shared link.
+   * team leads open the Live Map; the Dashboard is theirs only when an admin gives them the module
+   * (their own projects), and they reach it from the sidebar. Drivers go to the driver portal, or back to a shared link.
    */
   const homeFor = (role: string) => (role === 'user' ? driverHome : isAdminRole(role) ? '/dashboard' : '/');
 

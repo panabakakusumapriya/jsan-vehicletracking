@@ -45,6 +45,7 @@ const { dayRange, formatDateInZone, isValidTimeZone } = require('../utils/timezo
  */
 
 const { normalizeCountry } = require('../utils/country');
+const { isAdmin } = require('../utils/roles');
 const coveredMemo = { key: null, at: 0, hit: null };
 const UNKNOWN = 'Unknown';
 const NO_PROJECT = 'none';
@@ -142,7 +143,14 @@ exports.overview = asyncHandler(async (req, res) => {
     region: req.query.region ? String(req.query.region) : null,
   };
 
-  const projects = await Project.find({}).select('name code active').lean();
+  /**
+   * A manager or team lead given the Dashboard module sees their OWN projects only: every figure
+   * below is filed by project through place(), so a trip on someone else's project is dropped there
+   * and every table, total and car count stays consistent. Admins see the whole fleet (null).
+   */
+  const ownProjects = isAdmin(req.user) ? null : new Set((req.user.projectIds || []).map(String));
+  const projects = (await Project.find({}).select('name code active').lean())
+    .filter((p) => !ownProjects || ownProjects.has(String(p._id)));
   // Today's trips: started today, ended today (crossed midnight), or still going.
   const todayRange = dayRange(today, tz);
   const [drivers, groups, prevGroups, live, todayTrips] = await Promise.all([
@@ -187,7 +195,8 @@ exports.overview = asyncHandler(async (req, res) => {
   /** A trip group's project and region. */
   const place = (g) => {
     const d = driverById.get(String(g._id.driverId));
-    const projectId = g._id.projectId ? String(g._id.projectId) : firstProject(d) || NO_PROJECT;
+    let projectId = g._id.projectId ? String(g._id.projectId) : firstProject(d) || NO_PROJECT;
+    if (ownProjects && !ownProjects.has(projectId)) projectId = NO_PROJECT; // not theirs: left out
     const v = g._id.versionId ? versionById.get(String(g._id.versionId)) : null;
     const region = v?.region || countryForZone(g._id.zone) || countryOf(d) || UNKNOWN;
     return { projectId, region };

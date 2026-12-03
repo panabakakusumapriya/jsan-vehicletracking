@@ -160,8 +160,9 @@ export function Layout() {
         {/* Nav */}
         <nav>
           <div className="nav-section-label">Main Menu</div>
-          {/* The fleet-wide dashboard: admins and superadmins. */}
-          {isAdminRole(user?.role) && (
+          {/* The dashboard: admins and superadmins always (the whole fleet); a manager or team lead
+              when given the Dashboard module (their own projects). */}
+          {getTabPermission('dashboard', user?.role || '', user?.tabPermissions) !== 'hidden' && (
             <NavLink to="/dashboard" title="Dashboard" className={({ isActive }) => isActive ? 'active' : ''}>
               <DashboardIcon /><span className="nav-label">Dashboard</span>
             </NavLink>

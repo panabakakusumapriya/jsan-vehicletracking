@@ -48,7 +48,14 @@ export default function App() {
         <Route path="/" element={<LiveMap />} />
         <Route path="/trips" element={<Trips />} />
         {/* Admins and superadmins — the page itself sends anyone else back to the start. */}
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute adminOnly tabKey="dashboard">
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/trips/:id" element={<TripDetail />} />
         <Route path="/trips/:id/map" element={<SessionMap />} />
         <Route path="/reports" element={<Reports />} />

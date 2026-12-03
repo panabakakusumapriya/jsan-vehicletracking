@@ -9,7 +9,7 @@ export type TabPermission = 'edit' | 'view' | 'hidden';
 
 /** All tab keys across admin panel and SSDS tool. */
 export const ALL_TAB_KEYS = [
-  'live_map', 'trips', 'drivers', 'mobiles', 'vehicles', 'weather', 'hotels',
+  'dashboard', 'live_map', 'trips', 'drivers', 'mobiles', 'vehicles', 'weather', 'hotels',
   'couriers', 'ukm', 'coverage', 'app_health', 'asset_history', 'reports',
   'managers', 'projects', 'app_updates', 'markers',
   'ssds_portal', 'timesheets', 'daily_status_report',
@@ -18,6 +18,7 @@ export const ALL_TAB_KEYS = [
 export type TabKey = typeof ALL_TAB_KEYS[number];
 
 export const TAB_LABELS: Record<TabKey, string> = {
+  dashboard: 'Dashboard',
   live_map: 'Live Map',
   trips: 'Trips',
   drivers: 'Drivers',
@@ -41,15 +42,19 @@ export const TAB_LABELS: Record<TabKey, string> = {
 };
 
 export const ADMIN_PANEL_TABS: TabKey[] = [
-  'live_map', 'trips', 'drivers', 'mobiles', 'vehicles', 'weather', 'hotels',
+  'dashboard', 'live_map', 'trips', 'drivers', 'mobiles', 'vehicles', 'weather', 'hotels',
   'couriers', 'ukm', 'coverage', 'app_health', 'asset_history', 'reports',
   'managers', 'projects', 'app_updates',
 ];
 
 export const SSDS_TABS: TabKey[] = ['ssds_portal', 'timesheets', 'daily_status_report'];
 
+/**
+ * Hidden for managers and team leads until an admin grants them. Dashboard is here so nobody gains
+ * it by surprise; granted, it shows that person's own projects only (backend analytics.routes).
+ */
 export const ADMIN_ONLY_TABS: TabKey[] = [
-  'managers', 'projects', 'app_updates', 'markers',
+  'dashboard', 'managers', 'projects', 'app_updates', 'markers',
 ];
 
 /** The tenancy boundary managers/team leads/drivers operate inside. Admin-managed. */

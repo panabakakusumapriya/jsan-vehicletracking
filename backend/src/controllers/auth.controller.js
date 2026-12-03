@@ -109,12 +109,13 @@ exports.me = asyncHandler(async (req, res) => {
 // with defaults applied for any missing keys.
 exports.permissions = asyncHandler(async (req, res) => {
   const ALL_TABS = [
-    'live_map', 'trips', 'drivers', 'mobiles', 'vehicles', 'weather', 'hotels',
+    'dashboard', 'live_map', 'trips', 'drivers', 'mobiles', 'vehicles', 'weather', 'hotels',
     'couriers', 'ukm', 'coverage', 'app_health', 'asset_history', 'reports',
     'managers', 'projects', 'app_updates', 'markers',
     'ssds_portal', 'timesheets', 'daily_status_report',
   ];
-  const ADMIN_ONLY_TABS = ['managers', 'projects', 'app_updates', 'markers', 'ssds_portal', 'timesheets', 'daily_status_report'];
+  // dashboard: hidden unless an admin grants it, so existing managers do not gain it by surprise.
+  const ADMIN_ONLY_TABS = ['dashboard', 'managers', 'projects', 'app_updates', 'markers', 'ssds_portal', 'timesheets', 'daily_status_report'];
 
   const stored = req.user.tabPermissions instanceof Map
     ? Object.fromEntries(req.user.tabPermissions)

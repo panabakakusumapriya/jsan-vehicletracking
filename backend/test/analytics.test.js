@@ -85,7 +85,43 @@ function assert(cond, msg) {
   await Trip.create({ driverId: c._id, status: 'completed', startedAt: ago(48 * 60), endedAt: ago(47 * 60), projectId: p2._id });
 
   assert((await get('', adminT)).status === 200, 'an admin can open the dashboard');
-  assert((await get('', managerT)).status === 403, 'a manager cannot — admins and superadmins only');
+  assert((await get('', managerT)).status === 403, 'a manager without the Dashboard module cannot open it');
+
+  // Given the Dashboard module, a manager sees their own project only.
+  const granted = new User({ name: 'granted', email: 'granted@x.com', role: 'manager', projectIds: [p1._id] });
+  granted.tabPermissions = new Map([['dashboard', 'view']]);
+  await granted.setPassword('pw123456'); await granted.save();
+  const grantedT = (await request(app).post('/api/auth/login').send({ email: 'granted@x.com', password: 'pw123456' })).body.token;
+  const mine = await get('', grantedT);
+  assert(mine.status === 200, `a manager given the Dashboard module can open it (got ${mine.status})`);
+  assert(mine.body.byProject.length === 1 && mine.body.byProject[0].name === 'PRJ-1', 'and sees only their own project');
+  const everyone = (await get('')).body;
+  const p1Row = everyone.byProject.find((r) => r.name === 'PRJ-1');
+  assert(mine.body.totals.km === p1Row.km, 'their totals are their project\'s figures, nothing from other projects');
+  assert(mine.body.byDriver.every((d) => d.project === 'PRJ-1'), 'their driver list holds only drivers on their project');
+  const theirs = (await get(`&projectId=${p2._id}`, grantedT)).body;
+  assert(theirs.totals.km === 0, 'asking for another project by id gives nothing');
+  const tl = new User({ name: 'tl', email: 'tl@x.com', role: 'team_lead', projectIds: [p1._id] });
+  tl.tabPermissions = new Map([['dashboard', 'hidden']]);
+  await tl.setPassword('pw123456'); await tl.save();
+  const tlT = (await request(app).post('/api/auth/login').send({ email: 'tl@x.com', password: 'pw123456' })).body.token;
+  assert((await get('', tlT)).status === 403, 'a team lead with the module set to Hidden cannot');
+  // A team lead given the module (Edit), a manager on both projects, a manager on none.
+  const mkGranted = async (email, role, projectIds, level) => {
+    const u = new User({ name: email.split('@')[0], email, role, projectIds });
+    u.tabPermissions = new Map([['dashboard', level]]);
+    await u.setPassword('pw123456'); await u.save();
+    return (await request(app).post('/api/auth/login').send({ email, password: 'pw123456' })).body.token;
+  };
+  const tlEdit = await get('', await mkGranted('tl2@x.com', 'team_lead', [p1._id], 'edit'));
+  assert(tlEdit.status === 200 && tlEdit.body.byProject.map((r) => r.name).join() === 'PRJ-1', 'a team lead given the module sees their own project only');
+  const both = (await get('', await mkGranted('both@x.com', 'manager', [p1._id, p2._id], 'view'))).body;
+  assert(both.byProject.map((r) => r.name).sort().join() === 'PRJ-1,PRJ-2' && both.totals.km === everyone.totals.km, 'a manager on two projects sees both, and their totals add up');
+  const none = await get('', await mkGranted('none@x.com', 'manager', [], 'view'));
+  assert(none.status === 200 && none.body.totals.km === 0 && none.body.byProject.length === 0 && (none.body.cars?.live || []).length === 0, 'a manager on no project sees an empty dashboard, never figures from other projects');
+  assert((mine.body.cars?.live || []).length <= (everyone.cars?.live || []).length, 'live cars are limited the same way');
+  const perms = (await request(app).get('/api/auth/permissions').set('Authorization', `Bearer ${managerT}`)).body.permissions;
+  assert(perms.dashboard === 'hidden', 'the module defaults to hidden for a manager who was never given it');
 
   const all = (await get('&grain=week')).body;
   const t = all.totals;

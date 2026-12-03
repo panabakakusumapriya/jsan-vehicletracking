@@ -5,12 +5,13 @@ import { CircleMarker, MapContainer, Marker, TileLayer, Tooltip, useMap, useMapE
 import { MapAutoResize } from '../lib/MapAutoResize';
 import { PageIcon } from '../components/AppIcon';
 import { api, viewerTimeZone } from '../lib/api';
-import { useAuth } from '../lib/auth';
+import { useAuth, useTabPermission } from '../lib/auth';
 import { isAdminRole } from '../lib/types';
 
 /**
- * The admin dashboard (admins and superadmins): kilometres and UKM, by project and region, day by
- * day, week by week or month by month.
+ * The dashboard: kilometres and UKM, by project and region, day by day, week by week or month by
+ * month. Admins and superadmins see the whole fleet; a manager or team lead given the Dashboard
+ * module (Users > Module Permissions) sees their own projects only, filtered by the server.
  *
  * One request (GET /api/analytics/overview) carries everything. Every table adds up to the totals.
  * Picking a project or region filters the whole page; its own table keeps listing every row, with
@@ -95,6 +96,9 @@ function Covered({ n }: { n: Network }) {
 
 export function Dashboard() {
   const { user } = useAuth();
+  // Admins always; a manager or team lead when the Dashboard module is not Hidden for them.
+  const canSee = useTabPermission('dashboard') !== 'hidden';
+  const wholeFleet = isAdminRole(user?.role);
   const [rangeKey, setRangeKey] = useState('week');
   const [[from, to], setRange] = useState<[string, string]>(() => rangeOf('week'));
   const grain = grainFor(from, to);
@@ -115,7 +119,7 @@ export function Dashboard() {
   }, []);
 
   useEffect(() => {
-    if (!isAdminRole(user?.role)) return;
+    if (!canSee) return;
     const q = new URLSearchParams({ from, to, grain, tz: viewerTimeZone() });
     if (filter.projectId) q.set('projectId', filter.projectId);
     if (filter.region) q.set('region', filter.region);
@@ -126,7 +130,7 @@ export function Dashboard() {
       .then((r) => { setData(r); setError(null); })
       .catch((e) => { if (!silent) setError(e instanceof Error ? e.message : 'Could not load the dashboard'); })
       .finally(() => { if (!silent) setLoading(false); });
-  }, [user?.role, from, to, grain, filter, tick]);
+  }, [canSee, from, to, grain, filter, tick]);
 
   const pickPeriod = (key: string) => {
     setRangeKey(key);
@@ -138,7 +142,7 @@ export function Dashboard() {
   const projects = useMemo(() => (data ? [...data.byProject].sort((a, b) => a.name.localeCompare(b.name)) : []), [data]);
   const regions = useMemo(() => (data ? data.byRegion.map((r) => r.key) : []), [data]);
 
-  if (user && !isAdminRole(user.role)) return <Navigate to="/" replace />;
+  if (user && !canSee) return <Navigate to="/" replace />;
 
   const t = data?.totals;
   const p = data?.previous;
@@ -175,7 +179,7 @@ export function Dashboard() {
           </span>
           <select className={`input dash-pick${filter.projectId ? ' on' : ''}`} value={filter.projectId ?? ''} aria-label="Project"
             onChange={(e) => setFilter((f) => ({ ...f, projectId: e.target.value || undefined }))}>
-            <option value="">All projects</option>
+            <option value="">{wholeFleet ? 'All projects' : 'All my projects'}</option>
             {projects.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}
           </select>
           <select className={`input dash-pick${filter.region ? ' on' : ''}`} value={filter.region ?? ''} aria-label="Region"
