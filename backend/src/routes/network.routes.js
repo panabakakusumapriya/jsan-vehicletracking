@@ -26,6 +26,8 @@ router.patch('/imports/:id', requireRole('admin', 'manager'), ctrl.updateJob);
 router.post('/imports/:id/validate', requireRole('admin', 'manager'), ctrl.validateJob);
 router.post('/imports/:id/commit', requireRole('admin', 'manager'), ctrl.commitJob);
 router.delete('/imports/:id', requireRole('admin', 'manager'), ctrl.deleteJob);
+// One of the customer's original zips, byte for byte as uploaded (services/sourceFiles.js).
+router.get('/source-files/:fileId', requireRole('admin', 'manager'), ctrl.downloadSourceFile);
 
 /* ---- committed versions: the target network and progress against it ---- */
 router.get('/versions', ctrl.listVersions);

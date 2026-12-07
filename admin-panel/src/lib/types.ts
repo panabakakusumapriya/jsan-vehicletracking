@@ -687,8 +687,21 @@ export interface ImportFileInfo {
   uploadedAt: string | null;
 }
 
+/** One of the customer's original zips, downloadable as uploaded (backend services/sourceFiles.js). */
+export interface SourceFileDownload {
+  fileId: string;
+  layer: 'boundary' | 'network';
+  name: string;
+  bytes: number;
+  uploadedAt?: string | null;
+  /** The import it came from, when it is kept on a delivery after that import was deleted. */
+  fromJobLabel?: string | null;
+}
+
 export interface ImportJob {
   _id: string;
+  /** The original zips this import still has stored (list endpoint only). */
+  downloads?: SourceFileDownload[];
   projectId: { _id: string; name: string; code?: string | null } | string;
   requestedBy?: { _id: string; name: string; email?: string } | string;
   label: string;
@@ -720,6 +733,10 @@ export type NetworkVersionStatus = 'building' | 'ready' | 'active' | 'superseded
 
 export interface NetworkVersion {
   _id: string;
+  /** The import that created this delivery (may since have been deleted). */
+  importJobId?: string | null;
+  /** Original zips kept with this delivery, or its import's (list endpoint only). */
+  downloads?: SourceFileDownload[];
   projectId: { _id: string; name: string; code?: string | null } | string;
   label: string;
   status: NetworkVersionStatus;

@@ -2160,3 +2160,18 @@ select.input { cursor: pointer; }
 .act-dl dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
 .act-meta { font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
 .act-pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+
+/* Coverage > Network imports: download the customer's original zips. */
+.cov-orig { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; }
+.cov-orig.compact { margin: 6px 0 0; }
+.cov-orig-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-right: 2px; }
+.cov-orig-btn {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  border: 1px solid var(--line-2); background: var(--panel); color: var(--text-2);
+  border-radius: 7px; padding: 4px 9px; font-size: 12px; cursor: pointer;
+}
+.cov-orig-btn:hover:not(:disabled) { border-color: var(--brand); color: var(--brand); }
+.cov-orig-btn:disabled { opacity: 0.6; cursor: wait; }
+.cov-orig-kind { font-weight: 700; }
+.cov-orig-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.cov-orig-size { color: var(--muted); font-variant-numeric: tabular-nums; }

@@ -1,4 +1,4 @@
-import { PageIcon } from '../components/AppIcon';
+import { AppIcon, PageIcon } from '../components/AppIcon';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AREA_STATUS, CoverageMap, FC_KEY_PX, deliveryColor, fcColor, type AreaProps } from '../components/CoverageMap';
@@ -16,7 +16,7 @@ import { decodePolyline6 } from '../lib/polyline';
 import type { StateCoverage } from '../lib/stateCoverage';
 import type { ApiError } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { isAdminRole, type AreaAssignment, type AreaCoverageDetail, type ColumnMapping, type CoverageArea, type CoverageSummary, type DeliveryBreakdown, type DriverPosition, type ImportJob, type ImportReport, type NetworkVersion, type Project, type User } from '../lib/types';
+import { isAdminRole, type AreaAssignment, type AreaCoverageDetail, type ColumnMapping, type CoverageArea, type CoverageSummary, type DeliveryBreakdown, type DriverPosition, type ImportJob, type ImportReport, type NetworkVersion, type Project, type SourceFileDownload, type User } from '../lib/types';
 
 /**
  * Coverage — progress against the road network the customer requires us to drive.
@@ -2657,6 +2657,55 @@ function ProgressTab({
 
 /* ================================================================= imports */
 
+const fileSize = (bytes: number) =>
+  bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} KB`;
+
+/**
+ * Download buttons for the customer's original zips, byte for byte as uploaded and under the same
+ * name (GET /api/network/source-files/:id). Admins and managers, like uploading.
+ */
+function OriginalFiles({ files, compact = false }: { files?: SourceFileDownload[]; compact?: boolean }) {
+  const { user } = useAuth();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const allowed = isAdminRole(user?.role) || user?.role === 'manager';
+  if (!allowed || !files || !files.length) return null;
+
+  const get = async (f: SourceFileDownload) => {
+    setBusy(f.fileId);
+    setError(null);
+    try {
+      await downloadFile(`/api/network/source-files/${f.fileId}`, f.name);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The download failed');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className={`cov-orig${compact ? ' compact' : ''}`} onClick={(e) => e.stopPropagation()}>
+      {!compact && <span className="cov-orig-label">Uploaded files</span>}
+      {files.map((f) => (
+        <button
+          key={f.fileId}
+          type="button"
+          className="cov-orig-btn"
+          disabled={busy !== null}
+          onClick={() => get(f)}
+          title={`Download ${f.name} exactly as it was uploaded${f.fromJobLabel ? ` (from the import "${f.fromJobLabel}")` : ''}`}
+        >
+          <AppIcon name="download" size={14} />
+          <span className="cov-orig-kind">{f.layer === 'boundary' ? 'Areas' : 'Roads'}</span>
+          <span className="cov-orig-name">{f.name}</span>
+          <span className="cov-orig-size">{busy === f.fileId ? 'downloading…' : fileSize(f.bytes)}</span>
+        </button>
+      ))}
+      {error && <span className="cov-fc-error">{error}</span>}
+    </div>
+  );
+}
+
 function ImportsTab({
   projectId,
   canEdit,
@@ -2667,14 +2716,23 @@ function ImportsTab({
   onCommitted: () => void;
 }) {
   const [jobs, setJobs] = useState<ImportJob[]>([]);
+  const [keptOnly, setKeptOnly] = useState<NetworkVersion[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
 
   const load = useCallback(() => {
     if (!projectId) return;
-    api
-      .get<{ jobs: ImportJob[] }>(`/api/network/imports?projectId=${projectId}`)
-      .then((r) => setJobs(r.jobs))
+    Promise.all([
+      api.get<{ jobs: ImportJob[] }>(`/api/network/imports?projectId=${projectId}`),
+      api.get<{ versions: NetworkVersion[] }>(`/api/network/versions?projectId=${projectId}`).catch(() => ({ versions: [] as NetworkVersion[] })),
+    ])
+      .then(([j, v]) => {
+        setJobs(j.jobs);
+        // A delivery whose import was deleted keeps its uploaded files: list those here, since
+        // there is no import row left to carry them.
+        const listed = new Set(j.jobs.map((x) => x._id));
+        setKeptOnly(v.versions.filter((x) => x.downloads?.length && !listed.has(String(x.importJobId || ''))));
+      })
       .catch(() => setJobs([]));
   }, [projectId]);
 
@@ -2716,6 +2774,7 @@ function ImportsTab({
           <ImportDetail
             key={job._id}
             jobId={job._id}
+            downloads={job.downloads}
             canEdit={canEdit}
             onClose={() => setOpenId(null)}
             onChanged={() => { load(); onCommitted(); }}
@@ -2728,10 +2787,28 @@ function ImportsTab({
                 {new Date(job.createdAt).toLocaleString()}
                 {job.report ? ` · ${job.report.totals.links.toLocaleString()} links · ${km(job.report.totals.targetMeters)} km` : ''}
               </div>
+              <OriginalFiles files={job.downloads} compact />
             </div>
             <StatusBadge job={job} />
           </div>
         )
+      )}
+
+      {keptOnly.length > 0 && (
+        <>
+          <h4 className="cov-h3" style={{ margin: '20px 0 4px', fontSize: 14 }}>Files kept from deleted imports</h4>
+          <p className="cov-sub" style={{ margin: '0 0 10px' }}>
+            These deliveries are still in use, but the imports that loaded them were deleted. Their uploaded files were kept.
+          </p>
+          {keptOnly.map((v) => (
+            <div key={v._id} className="card cov-job-row" style={{ cursor: 'default' }}>
+              <div>
+                <div style={{ fontWeight: 600 }}>{v.label}</div>
+                <OriginalFiles files={v.downloads} compact />
+              </div>
+            </div>
+          ))}
+        </>
       )}
     </>
   );
@@ -2816,11 +2893,14 @@ function StatusBadge({ job }: { job: ImportJob }) {
 
 function ImportDetail({
   jobId,
+  downloads,
   canEdit,
   onClose,
   onChanged,
 }: {
   jobId: string;
+  /** The original zips still stored for this import (from the list). */
+  downloads?: SourceFileDownload[];
   canEdit: boolean;
   onClose: () => void;
   onChanged: () => void;
@@ -2951,6 +3031,8 @@ function ImportDetail({
       )}
 
       {live && <ImportProgress job={job} />}
+
+      <OriginalFiles files={downloads} />
 
       {/* ---- files ---- */}
       <div className="cov-split">

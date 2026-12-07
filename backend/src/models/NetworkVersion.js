@@ -41,6 +41,28 @@ const networkVersionSchema = new mongoose.Schema(
       network: { type: String, default: null },
     },
 
+    /**
+     * The customer's original zips kept with this delivery (stored once in GridFS; see
+     * services/sourceFiles.js). Filled when an import that loaded or added to this delivery is
+     * deleted while the delivery stays, so its originals are not erased with it. The panel offers
+     * each one for download. The import's own files (ImportJob.files) are offered too while the import exists.
+     */
+    sourceFiles: {
+      type: [{
+        _id: false,
+        layer: { type: String, enum: ['boundary', 'network'] },
+        name: String,
+        bytes: Number,
+        fileId: mongoose.Schema.Types.ObjectId,
+        sha256: String,
+        uploadedAt: Date,
+        fromJobId: mongoose.Schema.Types.ObjectId,
+        fromJobLabel: String,
+        attachedAt: Date,
+      }],
+      default: undefined,
+    },
+
     counts: {
       areas: { type: Number, default: 0 },
       links: { type: Number, default: 0 },

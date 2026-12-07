@@ -369,6 +369,8 @@ const RULES = [
     ['/api/ssds/timesheets/export', 'Downloaded timesheets'],
     ['/api/ssds/daily-reports/export', 'Downloaded daily status reports'],
   ].map(([p, summary]) => ({ m: 'GET', p, action: 'export.download', category: 'Exports', describe: () => ({ summary }) })),
+  // Worded by the controller (noteAudit): which file, of which import or delivery.
+  { m: 'GET', p: '/api/network/source-files/:fileId', action: 'export.source_file', category: 'Exports', describe: () => ({ summary: 'Downloaded an original network file' }) },
   {
     m: 'POST', p: '/api/trips/export-jobs', action: 'export.prepare', category: 'Exports',
     describe: (c) => ({ summary: `Started preparing a ${c.req.body?.kind === 'month' ? 'monthly' : 'trips'} export` }),

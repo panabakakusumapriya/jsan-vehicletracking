@@ -9,6 +9,7 @@ const AreaSplit = require('../models/AreaSplit');
 const CoverageReset = require('../models/CoverageReset');
 const Trip = require('../models/Trip');
 const roadBlobs = require('./roadBlobs');
+const sourceFiles = require('./sourceFiles');
 
 /**
  * Take back what an import loaded, when deleting the import in the panel.
@@ -69,7 +70,10 @@ async function removeUnusedDelivery(job) {
     AreaSplit.deleteMany({ networkVersionId: version._id }),
   ]);
   await removeRoadBlobs(version._id);
+  const keptFiles = sourceFiles.fileIdsOfVersion(version);
   await version.deleteOne();
+  // Originals kept on it from earlier deleted imports go too, unless another record refers to them.
+  await sourceFiles.releaseUnreferenced(keptFiles);
   if (reactivated) {
     await NetworkVersion.updateOne({ _id: reactivated._id }, { $set: { status: 'active' } });
   }

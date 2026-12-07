@@ -31,6 +31,7 @@ const shapefile = require('../utils/shapefile');
 const { simplifyGeometry, bboxUnion } = require('../utils/geo');
 const fileStore = require('../utils/fileStore');
 const { noteAudit, describeAssignment } = require('../middleware/auditTrail');
+const sourceFiles = require('../services/sourceFiles');
 
 /**
  * The customer's target network: uploading a delivery, approving it, and reading coverage against
@@ -230,7 +231,35 @@ async function listJobs(req, res) {
     // The report is tens of kilobytes of field lists and samples; the list view never shows it.
     .select('-report');
 
-  res.json({ jobs });
+  // The customer's zips as uploaded, for the list's download buttons (services/sourceFiles.js).
+  const downloads = await sourceFiles.downloadsForJobs(jobs);
+  res.json({ jobs: jobs.map((j) => ({ ...j.toObject(), downloads: downloads.get(String(j._id)) || [] })) });
+}
+
+/**
+ * GET /source-files/:fileId — one of the customer's original zips, byte for byte as uploaded, under
+ * the name it was uploaded with. Found through the import or the delivery that keeps it.
+ */
+async function downloadSourceFile(req, res) {
+  const owner = await sourceFiles.ownerOf(req.params.fileId);
+  if (!owner) return res.status(404).json({ error: 'That file is not stored any more' });
+  assertProjectAccess(req.user, owner.projectId);
+  noteAudit(req, {
+    summary: `Downloaded the original ${owner.layer === 'boundary' ? 'work-area' : 'road'} file "${owner.name}" of ${owner.kind} "${owner.label}"`,
+    target: { kind: owner.kind === 'import' ? 'import' : 'delivery', name: owner.label },
+  });
+
+  const safe = owner.name.replace(/[^\w.\- ()]+/g, '_');
+  res.setHeader('Content-Type', 'application/zip');
+  res.setHeader('Content-Disposition', `attachment; filename="${safe}"; filename*=UTF-8''${encodeURIComponent(owner.name)}`);
+  if (owner.bytes) res.setHeader('Content-Length', String(owner.bytes));
+  const stream = fileStore.openDownload(owner.fileId);
+  stream.on('error', (err) => {
+    if (!res.headersSent) res.status(404).json({ error: 'That file is not stored any more' });
+    else res.destroy(err);
+  });
+  stream.pipe(res);
+  return undefined;
 }
 
 async function createJob(req, res) {
@@ -514,13 +543,10 @@ async function deleteJob(req, res) {
     return res.status(409).json({ error: 'Cannot delete a job while it is running' });
   }
 
-  // Explicit user-initiated delete — the only place stored originals are removed. The artifact
-  // sweep never touches them.
   for (const layer of ['boundary', 'network']) {
     // Derived locally for the same reason extractLayer derives it — a stored path may belong to
     // another machine entirely.
     fs.rmSync(path.join(networkImport.IMPORT_DIR, `${job._id}-${layer}.zip`), { force: true });
-    await fileStore.remove(job.files?.[layer]?.fileId);
   }
   fs.rmSync(networkImport.jobDir(job._id), { recursive: true, force: true });
 
@@ -529,8 +555,14 @@ async function deleteJob(req, res) {
   const delivery = await removeUnusedDelivery(job);
   if (delivery.removed) scopeMemo.delete(String(job.projectId));
 
+  // The customer's originals: kept with the delivery when it stays (drivers working on it, or the
+  // import only added roads to it), removed when nothing refers to them any more. They used to be
+  // removed here unconditionally, which is how live deliveries lost the files they were built from.
+  const kept = await sourceFiles.keepOnDelivery(job);
+  const fileIds = sourceFiles.fileIdsOfJob(job);
   await job.deleteOne();
-  return res.json({ ok: true, delivery });
+  await sourceFiles.releaseUnreferenced(fileIds);
+  return res.json({ ok: true, delivery, originalsKept: kept.size });
 }
 
 /* ------------------------------------------------------------------ versions */
@@ -561,8 +593,13 @@ async function listVersions(req, res) {
   const live = new Set((await liveNetworkVersions(projectIds)).map((v) => String(v._id)));
   await ensureRegions(versions.filter((v) => live.has(String(v._id))));
 
+  const downloads = await sourceFiles.downloadsForVersions(versions);
   res.json({
-    versions: versions.map((v) => ({ ...v.toObject(), live: live.has(String(v._id)) })),
+    versions: versions.map((v) => ({
+      ...v.toObject(),
+      live: live.has(String(v._id)),
+      downloads: downloads.get(String(v._id)) || [],
+    })),
   });
 }
 
@@ -1140,7 +1177,9 @@ async function deleteVersion(req, res) {
     WorkArea.deleteMany({ networkVersionId: version._id }),
     LinkCoverage.deleteMany({ networkVersionId: version._id }),
   ]);
+  const fileIds = sourceFiles.fileIdsOfVersion(version);
   await version.deleteOne();
+  await sourceFiles.releaseUnreferenced(fileIds);
   return res.json({ ok: true });
 }
 
@@ -2809,6 +2848,7 @@ module.exports = {
   listAssignments,
   setAreaAssignments,
   bulkAssign,
+  downloadSourceFile,
   areaAssignmentHistory,
   areaCoverage,
   completeArea,
