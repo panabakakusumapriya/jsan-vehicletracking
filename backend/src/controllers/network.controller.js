@@ -30,6 +30,7 @@ const { kickImportRunner } = require('../services/importRunner');
 const shapefile = require('../utils/shapefile');
 const { simplifyGeometry, bboxUnion } = require('../utils/geo');
 const fileStore = require('../utils/fileStore');
+const { noteAudit, describeAssignment } = require('../middleware/auditTrail');
 
 /**
  * The customer's target network: uploading a delivery, approving it, and reading coverage against
@@ -1759,6 +1760,12 @@ async function setAreaAssignments(req, res) {
     releasedAt: null,
     $or: [{ areaId: area._id }, { areaCode: area.areaCode }],
   }).populate('driverId', 'name email');
+  // The activity log: "Reassigned area X from A to B".
+  const label = area.areaCode && area.areaCode !== area.name ? `${area.name} (${area.areaCode})` : area.name;
+  noteAudit(req, describeAssignment({
+    added: toAdd.map((d) => ({ area: label, driver: d.name })),
+    released: toRelease.filter((r) => !r.duplicate).map((r) => ({ area: label, driver: r.driverName || 'a driver' })),
+  }));
   return res.json({ assignments: rows, added: toAdd.length, released: toRelease.length });
 }
 
@@ -1962,6 +1969,17 @@ async function bulkAssign(req, res) {
     networkVersionId: { $in: scope.versionIds },
     releasedAt: null,
   }).populate('driverId', 'name email');
+
+  // The activity log: which areas went to whom, and from whom.
+  const labelOf = (a) => (a ? (a.areaCode && a.areaCode !== a.name ? `${a.name} (${a.areaCode})` : a.name) : 'an area');
+  const releasedSet = new Set(releaseIds.map(String));
+  noteAudit(req, describeAssignment({
+    added: additions.map((a) => ({ area: labelOf(areaById.get(String(a.areaId))), driver: a.driverName })),
+    released: current
+      .filter((row) => releasedSet.has(String(row._id)) && !row.duplicate)
+      .map((row) => ({ area: labelOf(areaById.get(String(row.areaId))), driver: row.driverName || 'a driver' })),
+    skipped: skipped.length,
+  }));
 
   return res.json({
     assignments: rows,

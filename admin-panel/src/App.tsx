@@ -30,6 +30,7 @@ import { DriverMyTimesheets } from './pages/DriverMyTimesheets';
 import { DriverMyDailyReports } from './pages/DriverMyDailyReports';
 import { AcademyCertificate, AcademyLanding, DriverAcademy } from './pages/Academy';
 import { Dashboard } from './pages/Dashboard';
+import { ActivityLog } from './pages/ActivityLog';
 
 export default function App() {
   return (
@@ -82,6 +83,14 @@ export default function App() {
           element={
             <ProtectedRoute adminOnly tabKey="projects">
               <Projects />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/activity-log"
+          element={
+            <ProtectedRoute adminOnly tabKey="activity_log">
+              <ActivityLog />
             </ProtectedRoute>
           }
         />

@@ -66,12 +66,14 @@ const links: { to: string; label: string; end?: boolean; Icon: () => JSX.Element
 
 const FlagIcon = () => <AppIcon name="pin" size={19} />;
 const DashboardIcon = () => <AppIcon name="dashboard" size={19} />;
+const LogIcon = () => <AppIcon name="shield" size={19} />;
 
 const adminLinks: { to: string; label: string; Icon: () => JSX.Element; tabKey: TabKey }[] = [
   { to: '/managers',    label: 'Users',       Icon: ManagerIcon, tabKey: 'managers'    },
   { to: '/projects',    label: 'Projects',    Icon: ProjectIcon, tabKey: 'projects'    },
   { to: '/app-updates', label: 'App Updates', Icon: UpdateIcon,  tabKey: 'app_updates' },
   { to: '/markers',     label: 'Markers',     Icon: FlagIcon,    tabKey: 'markers'     },
+  { to: '/activity-log', label: 'Activity Log', Icon: LogIcon,   tabKey: 'activity_log' },
 ];
 
 const SsdsIcon = () => <AppIcon name="grid" size={19} />;

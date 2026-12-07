@@ -12,7 +12,7 @@ export const ALL_TAB_KEYS = [
   'dashboard', 'live_map', 'trips', 'drivers', 'mobiles', 'vehicles', 'weather', 'hotels',
   'couriers', 'ukm', 'coverage', 'app_health', 'asset_history', 'reports',
   'managers', 'projects', 'app_updates', 'markers',
-  'ssds_portal', 'timesheets', 'daily_status_report',
+  'ssds_portal', 'timesheets', 'daily_status_report', 'activity_log',
 ] as const;
 
 export type TabKey = typeof ALL_TAB_KEYS[number];
@@ -39,12 +39,13 @@ export const TAB_LABELS: Record<TabKey, string> = {
   ssds_portal: 'SSDS Portal',
   timesheets: 'Timesheets',
   daily_status_report: 'Daily Status Report',
+  activity_log: 'Activity Log',
 };
 
 export const ADMIN_PANEL_TABS: TabKey[] = [
   'dashboard', 'live_map', 'trips', 'drivers', 'mobiles', 'vehicles', 'weather', 'hotels',
   'couriers', 'ukm', 'coverage', 'app_health', 'asset_history', 'reports',
-  'managers', 'projects', 'app_updates',
+  'managers', 'projects', 'app_updates', 'activity_log',
 ];
 
 export const SSDS_TABS: TabKey[] = ['ssds_portal', 'timesheets', 'daily_status_report'];
@@ -54,7 +55,7 @@ export const SSDS_TABS: TabKey[] = ['ssds_portal', 'timesheets', 'daily_status_r
  * it by surprise; granted, it shows that person's own projects only (backend analytics.routes).
  */
 export const ADMIN_ONLY_TABS: TabKey[] = [
-  'dashboard', 'managers', 'projects', 'app_updates', 'markers',
+  'dashboard', 'managers', 'projects', 'app_updates', 'markers', 'activity_log',
 ];
 
 /** The tenancy boundary managers/team leads/drivers operate inside. Admin-managed. */

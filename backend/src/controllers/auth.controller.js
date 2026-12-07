@@ -112,10 +112,11 @@ exports.permissions = asyncHandler(async (req, res) => {
     'dashboard', 'live_map', 'trips', 'drivers', 'mobiles', 'vehicles', 'weather', 'hotels',
     'couriers', 'ukm', 'coverage', 'app_health', 'asset_history', 'reports',
     'managers', 'projects', 'app_updates', 'markers',
-    'ssds_portal', 'timesheets', 'daily_status_report',
+    'ssds_portal', 'timesheets', 'daily_status_report', 'activity_log',
   ];
   // dashboard: hidden unless an admin grants it, so existing managers do not gain it by surprise.
-  const ADMIN_ONLY_TABS = ['dashboard', 'managers', 'projects', 'app_updates', 'markers', 'ssds_portal', 'timesheets', 'daily_status_report'];
+  // activity_log likewise: everyone's actions are an admin's to read unless granted.
+  const ADMIN_ONLY_TABS = ['dashboard', 'activity_log', 'managers', 'projects', 'app_updates', 'markers', 'ssds_portal', 'timesheets', 'daily_status_report'];
 
   const stored = req.user.tabPermissions instanceof Map
     ? Object.fromEntries(req.user.tabPermissions)

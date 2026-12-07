@@ -37,6 +37,8 @@ function createApp() {
   app.use(express.static(path.join(__dirname, '..', 'public')));
   app.use(express.json({ limit: '5mb' })); // offline batches can be large
   app.use(morgan('dev'));
+  // The activity log: every change made from the panel, who made it and when (middleware/auditTrail.js).
+  app.use(require('./middleware/auditTrail').auditTrail);
 
   /**
    * Health, plus what this particular build can do.
@@ -125,6 +127,8 @@ function createApp() {
         superadmin: true,
         panelTokenWeek: true,
         analyticsDashboard: true,
+        // Every panel change, sign-in and export is recorded; GET /api/audit-logs reads it.
+        activityLog: true,
         // Setting an account's password refuses every token issued before the change (REST and
         // socket), so a reset signs that account out everywhere at once. Before this build an old
         // token stayed valid until its JWT expiry. See User.passwordChangedAt.
@@ -175,6 +179,7 @@ function createApp() {
   app.use('/api/downtime', require('./routes/downtime.routes'));
   app.use('/api/academy', require('./routes/academy.routes'));
   app.use('/api/analytics', require('./routes/analytics.routes'));
+  app.use('/api/audit-logs', require('./routes/auditLog.routes'));
 
   // SPA fallback — serve index.html for non-API routes
   app.get('*', (req, res, next) => {
