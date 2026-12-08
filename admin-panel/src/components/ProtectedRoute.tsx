@@ -3,14 +3,11 @@ import { isAdminRole } from '../lib/types';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import type { TabKey, TabPermission } from '../lib/types';
-import { ADMIN_ONLY_TABS } from '../lib/types';
+import { tabPermissionFor } from '../lib/types';
 
 function getTabPerm(tabKey: TabKey | undefined, role: string, perms?: Partial<Record<TabKey, TabPermission>>): TabPermission {
   if (!tabKey) return 'edit';
-  if (isAdminRole(role)) return 'edit';
-  if (perms?.[tabKey]) return perms[tabKey]!;
-  if (ADMIN_ONLY_TABS.includes(tabKey)) return 'hidden';
-  return 'edit';
+  return tabPermissionFor(tabKey, role, perms);
 }
 
 export function ProtectedRoute({ children, adminOnly, tabKey }: {

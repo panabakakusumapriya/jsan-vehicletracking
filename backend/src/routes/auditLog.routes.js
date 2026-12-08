@@ -1,14 +1,18 @@
 const router = require('express').Router();
 const ctrl = require('../controllers/auditLog.controller');
 const { authenticate } = require('../middleware/auth');
-const { isAdmin } = require('../utils/roles');
+const { isAdmin, adminHidesTab } = require('../utils/roles');
 
 /**
- * Who may open the Activity Log: admins and superadmins always; a manager or team lead only when an
- * admin has given them the Activity Log module (Edit or View). Drivers never.
+ * Who may open the Activity Log: admins and superadmins, unless their own account has the module
+ * hidden; a manager or team lead only when an admin has given them the Activity Log module (Edit or
+ * View). Drivers never.
  */
 function logAccess(req, res, next) {
-  if (isAdmin(req.user)) return next();
+  if (isAdmin(req.user)) {
+    if (adminHidesTab(req.user, 'activity_log')) return res.status(403).json({ error: 'The activity log is not part of your access.' });
+    return next();
+  }
   const perms = req.user.tabPermissions instanceof Map
     ? Object.fromEntries(req.user.tabPermissions)
     : (req.user.tabPermissions || {});

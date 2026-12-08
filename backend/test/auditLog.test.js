@@ -170,6 +170,16 @@ const tick = () => new Promise((r) => setTimeout(r, 150)); // rows are written a
     const perms = (await request(app).get('/api/auth/permissions').set(as(plainT))).body.permissions;
     assert(perms.activity_log === 'hidden', 'the module is hidden by default for a manager');
 
+    // One admin account can have the module hidden; every other admin keeps it.
+    await mk('boss@x.com', 'superadmin', [], { activity_log: 'hidden', managers: 'hidden' });
+    const bossT = await signIn('boss@x.com');
+    assert((await request(app).get('/api/audit-logs').set(as(bossT))).status === 403, 'an admin whose account hides the Activity Log cannot read it');
+    const bossPerms = (await request(app).get('/api/auth/permissions').set(as(bossT))).body.permissions;
+    assert(bossPerms.activity_log === 'hidden', 'and the panel is told the module is hidden for that account');
+    assert(bossPerms.managers === 'edit' && bossPerms.coverage === 'edit', 'only the Activity Log can be hidden from an admin, never Users or anything else');
+    assert((await request(app).get('/api/audit-logs').set(as(rootT))).status === 200, 'another admin still reads it');
+    assert((await request(app).get('/api/auth/permissions').set(as(rootT))).body.permissions.activity_log === 'edit', 'and still has the module');
+
     const csv = await request(app).get('/api/audit-logs/export.csv?category=People').set(as(rootT));
     assert(csv.status === 200 && /Created driver Sam Driver/.test(csv.text) && !/Created vehicle/.test(csv.text), 'the CSV holds the filtered rows');
     assert(!/secret999|another999|pw123456/.test(csv.text), 'and no passwords');

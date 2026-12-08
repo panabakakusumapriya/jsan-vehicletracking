@@ -5,7 +5,7 @@ const AppActivity = require('../models/AppActivity');
 const { signToken } = require('../utils/jwt');
 const { isValidTimeZone } = require('../utils/timezone');
 const asyncHandler = require('../utils/asyncHandler');
-const { isAdmin } = require('../utils/roles');
+const { isAdmin, adminHidesTab } = require('../utils/roles');
 
 // Attach the driver's project-level mobile app permissions to the user object
 async function attachEnabledModules(userData) {
@@ -125,7 +125,7 @@ exports.permissions = asyncHandler(async (req, res) => {
   const permissions = {};
   for (const tab of ALL_TABS) {
     if (isAdmin(req.user)) {
-      permissions[tab] = 'edit';
+      permissions[tab] = adminHidesTab(req.user, tab) ? 'hidden' : 'edit';
     } else if (stored[tab]) {
       permissions[tab] = stored[tab];
     } else if (ADMIN_ONLY_TABS.includes(tab)) {

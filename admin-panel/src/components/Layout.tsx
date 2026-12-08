@@ -1,5 +1,5 @@
 import { AppIcon } from './AppIcon';
-import { isAdminRole, roleLabel } from '../lib/types';
+import { roleLabel } from '../lib/types';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
@@ -9,7 +9,7 @@ import { AlertToaster } from './AlertToaster';
 import { PwaBanner } from './PwaBanner';
 import { UpdateNotice } from './UpdateNotice';
 import type { TabKey, TabPermission } from '../lib/types';
-import { ADMIN_ONLY_TABS } from '../lib/types';
+import { tabPermissionFor } from '../lib/types';
 
 const MapIcon = () => <AppIcon name="map" size={19} />;
 const TripIcon = () => <AppIcon name="route" size={19} />;
@@ -88,10 +88,7 @@ const ssdsLinks: { to: string; label: string; Icon: () => JSX.Element; tabKey: T
 
 /** Resolve a tab's effective permission for the current user. */
 function getTabPermission(tabKey: TabKey, role: string, tabPermissions?: Partial<Record<TabKey, TabPermission>>): TabPermission {
-  if (isAdminRole(role)) return 'edit';
-  if (tabPermissions?.[tabKey]) return tabPermissions[tabKey]!;
-  if (ADMIN_ONLY_TABS.includes(tabKey)) return 'hidden';
-  return 'edit';
+  return tabPermissionFor(tabKey, role, tabPermissions);
 }
 
 function getInitials(name: string) {

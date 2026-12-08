@@ -2,8 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { api, tokenStore } from './api';
 import { TIMED_OUT_MESSAGE, idleTooLong, markActive, noteSignedOut } from './session';
 import type { TabKey, TabPermission, User } from './types';
-import { isAdminRole } from './types';
-import { ADMIN_ONLY_TABS } from './types';
+import { tabPermissionFor } from './types';
 
 interface AuthValue {
   loading: boolean;
@@ -126,8 +125,5 @@ export function useAuth(): AuthValue {
 export function useTabPermission(tabKey: TabKey): TabPermission {
   const { user } = useAuth();
   if (!user) return 'hidden';
-  if (isAdminRole(user.role)) return 'edit';
-  if (user.tabPermissions?.[tabKey]) return user.tabPermissions[tabKey]!;
-  if (ADMIN_ONLY_TABS.includes(tabKey)) return 'hidden';
-  return 'edit';
+  return tabPermissionFor(tabKey, user.role, user.tabPermissions);
 }
