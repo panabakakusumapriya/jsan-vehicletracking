@@ -2658,7 +2658,28 @@ async function areaCoverage(req, res) {
 }
 
 /**
- * POST /versions/:id/areas/:areaId/clear-coverage   { confirm: true, note? }
+ * GET /versions/:id/areas/:areaId/driven-days — the days that added driven road in this area, with
+ * each driver's share: what "Clear one day" offers (services/coverageReset.drivenDays).
+ */
+async function areaDrivenDays(req, res) {
+  try {
+    const scope = await resolveNetworkScope(req);
+    if (!scope) return res.status(404).json({ error: 'Network version not found' });
+    assertProjectAccess(req.user, scope.projectId);
+    const area = await WorkArea.findOne({
+      _id: asObjectId(req.params.areaId) || null,
+      networkVersionId: { $in: scope.versionIds },
+    }).select('networkVersionId');
+    if (!area) return res.status(404).json({ error: 'Work area not found in this version' });
+    return res.json(await coverageReset.drivenDays({ versionId: area.networkVersionId, areaId: area._id }));
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ error: err.message });
+    throw err;
+  }
+}
+
+/**
+ * POST /versions/:id/areas/:areaId/clear-coverage   { confirm: true, note?, driverId?, date? }
  *
  * Wipe the area's driven data: every road goes back to "to drive", here and on the driver's phone.
  * For handing an area to a driver afresh — a trial run, a re-drive — when the fleet-wide ledger
@@ -2688,6 +2709,8 @@ async function clearAreaCoverage(req, res) {
       userName: req.user.name,
       note: req.body?.note,
       driverId: req.body?.driverId || null,
+      // "YYYY-MM-DD": that one day's driving only, in the area's own time zone.
+      date: req.body?.date ? String(req.body.date) : null,
     });
     return res.json(result);
   } catch (err) {
@@ -2858,6 +2881,7 @@ module.exports = {
   cutAreaAround,
   joinArea,
   clearAreaCoverage,
+  areaDrivenDays,
   versionTracks,
   versionAssignedLinks,
   versionCoverageDrivers,

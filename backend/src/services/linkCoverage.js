@@ -413,24 +413,32 @@ async function ledgerFor(networkVersionId, linkIds) {
 async function withoutCleared(projectId, covered, driverId = null) {
   if (!covered.size) return covered;
   const ids = [...covered.keys()];
-  const clearedAt = new Map();
+  // linkId -> the spans of driving that may not claim it: [from, to) in ms. A whole clear blocks
+  // everything up to and including its moment; a one-day clear blocks that day only.
+  const blocked = new Map();
   for (let i = 0; i < ids.length; i += BULK_CHUNK) {
     const rows = await CoverageReset.find({ projectId, linkIds: { $in: ids.slice(i, i + BULK_CHUNK) } })
-      .select('resetAt linkIds clearedDriverId')
+      .select('resetAt linkIds clearedDriverId windowFrom windowTo')
       .lean();
     for (const row of rows) {
       if (row.clearedDriverId && driverId && String(row.clearedDriverId) !== String(driverId)) continue;
-      const at = new Date(row.resetAt).getTime();
+      const span = row.windowFrom
+        ? [new Date(row.windowFrom).getTime(), new Date(row.windowTo).getTime()]
+        : [-Infinity, new Date(row.resetAt).getTime() + 1];
       for (const linkId of row.linkIds) {
-        if (covered.has(linkId) && at > (clearedAt.get(linkId) || 0)) clearedAt.set(linkId, at);
+        if (!covered.has(linkId)) continue;
+        const list = blocked.get(linkId);
+        if (list) list.push(span);
+        else blocked.set(linkId, [span]);
       }
     }
   }
-  if (!clearedAt.size) return covered;
+  if (!blocked.size) return covered;
   const allowed = new Map();
   for (const [linkId, hit] of covered) {
-    const at = clearedAt.get(linkId);
-    if (at && new Date(hit.observedAt).getTime() <= at) continue;
+    const spans = blocked.get(linkId);
+    const t = new Date(hit.observedAt).getTime();
+    if (spans && spans.some(([from, to]) => t >= from && t < to)) continue;
     allowed.set(linkId, hit);
   }
   return allowed;

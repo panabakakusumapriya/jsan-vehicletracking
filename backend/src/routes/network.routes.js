@@ -95,6 +95,12 @@ router.post(
   ctrl.reopenArea
 );
 // Wipe an area's driven data so it can be driven again from zero (services/coverageReset.js).
+// The days that added driven road in an area, per driver: what a one-day clear offers.
+router.get(
+  '/versions/:id/areas/:areaId/driven-days',
+  requireRole('admin', 'manager'),
+  ctrl.areaDrivenDays
+);
 router.post(
   '/versions/:id/areas/:areaId/clear-coverage',
   requireRole('admin', 'manager'),

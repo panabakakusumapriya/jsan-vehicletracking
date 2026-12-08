@@ -1632,7 +1632,9 @@ function ProgressTab({
             {shownDetail.area.splitFrom &&
               ` One of ${shownDetail.area.splitFrom.zones ?? 'the'} zones ${shownDetail.area.splitFrom.name} was split into.`}
             {shownDetail.lastCleared &&
-              ` Driven data cleared ${new Date(shownDetail.lastCleared.at).toLocaleDateString()}${shownDetail.lastCleared.byName ? ` by ${shownDetail.lastCleared.byName}` : ''}.`}
+              ` ${shownDetail.lastCleared.date
+                ? `${shownDetail.lastCleared.driverName ? `${shownDetail.lastCleared.driverName}'s` : "All drivers'"} driving on ${shownDetail.lastCleared.date} cleared`
+                : 'Driven data cleared'} ${new Date(shownDetail.lastCleared.at).toLocaleDateString()}${shownDetail.lastCleared.byName ? ` by ${shownDetail.lastCleared.byName}` : ''}.`}
           </div>
         </>
       )}

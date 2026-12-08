@@ -231,7 +231,12 @@ const RULES = [
   ...areaRule('POST', 'reopen', 'area.reopen', 'Areas', (a) => `Reopened area ${a}`),
   ...areaRule('POST', 'clear-coverage', 'coverage.clear', 'Driven data', (a, c) => {
     const r = c.res || {};
-    const km = r.clearedMeters != null ? `: ${(r.clearedMeters / 1000).toFixed(1)} km, ${r.tripsAffected || 0} trips` : '';
+    const n = r.tripsAffected || 0;
+    const km = r.clearedMeters != null ? `: ${(r.clearedMeters / 1000).toFixed(1)} km, ${n} trip${n === 1 ? '' : 's'}` : '';
+    if (c.req.body?.date) {
+      const whose = c.before.driver ? `${c.before.driver.name}'s` : "all drivers'";
+      return `Cleared ${whose} driving on ${c.req.body.date} in area ${a}${km}`;
+    }
     const who = c.before.driver ? ` of ${c.before.driver.name}` : '';
     return `Cleared the driven data${who} in area ${a}${km}`;
   }, async (c) => ({ driver: await find('User', c.req.body?.driverId, 'name') })),

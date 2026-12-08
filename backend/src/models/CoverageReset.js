@@ -28,9 +28,23 @@ const coverageResetSchema = new mongoose.Schema(
     areaCode: { type: String, default: null },
     areaName: { type: String, default: null },
 
-    /** Driving observed at or before this moment does not count for `linkIds`. */
+    /**
+     * When the clear was made. Without a window (below): driving observed at or before this moment
+     * does not count for `linkIds`. With one, this is only the time of the clear.
+     */
     resetAt: { type: Date, required: true },
     linkIds: { type: [String], default: [] },
+
+    /**
+     * A one-day clear ("Robert's driving on 6 December only"): driving observed in
+     * [windowFrom, windowTo) does not count for `linkIds`; driving on any other day still does.
+     * The day is the area's own calendar day (`windowDate` in `timezone`), not the office's.
+     * Null on a whole clear.
+     */
+    windowFrom: { type: Date, default: null },
+    windowTo: { type: Date, default: null },
+    windowDate: { type: String, default: null },
+    timezone: { type: String, default: null },
 
     /** Null = all drivers (whole-area clear). Set = only this driver's claims are blocked. */
     clearedDriverId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },

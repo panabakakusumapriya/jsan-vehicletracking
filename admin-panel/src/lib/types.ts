@@ -58,6 +58,17 @@ export const ADMIN_ONLY_TABS: TabKey[] = [
   'dashboard', 'managers', 'projects', 'app_updates', 'markers', 'activity_log',
 ];
 
+/** Modules one admin account can have hidden ('hidden' stored on that account). Mirrors backend utils/roles.js. */
+export const ADMIN_HIDEABLE_TABS: TabKey[] = ['activity_log'];
+
+/** A tab's effective permission for an account: the one rule the sidebar, the routes and the pages share. */
+export function tabPermissionFor(tabKey: TabKey, role: string | undefined | null, perms?: Partial<Record<TabKey, TabPermission>>): TabPermission {
+  if (isAdminRole(role)) return ADMIN_HIDEABLE_TABS.includes(tabKey) && perms?.[tabKey] === 'hidden' ? 'hidden' : 'edit';
+  if (perms?.[tabKey]) return perms[tabKey]!;
+  if (ADMIN_ONLY_TABS.includes(tabKey)) return 'hidden';
+  return 'edit';
+}
+
 /** The tenancy boundary managers/team leads/drivers operate inside. Admin-managed. */
 export interface Project {
   _id: string;
@@ -974,7 +985,8 @@ export interface AreaCoverageDetail {
   byDriver: { driverId: string | null; name: string; meters: number; links: number }[];
   assignments: { driverId: string; driverName: string | null; assignedAt: string }[];
   /** When this area's driven data was last wiped by a manager; null if never. */
-  lastCleared?: { at: string; byName: string | null; links: number; meters: number } | null;
+  /** The last clear; `date` (and `driverName`) when it was one day's driving only. */
+  lastCleared?: { at: string; byName: string | null; links: number; meters: number; date?: string | null; driverName?: string | null } | null;
   completion: {
     status: 'completed' | 'reopened';
     completedAt: string | null;
