@@ -43,9 +43,29 @@ async function liveVersionsForTrip(trip) {
  * crediting nothing. Ties keep the better-ranked delivery, so where a re-delivery overlaps an older
  * copy of the same ground, the current copy wins. A route that touches no polygon at all falls back
  * to the delivery holding the driver's areas, then to the best-ranked one.
+ *
+ * The driver's own areas come first, though: where the route runs through polygons the driver holds,
+ * the delivery holding them is the one, however many smaller zones another delivery has on the same
+ * ground. Counting polygons alone let a newer roads-only delivery, where the driver held nothing,
+ * take every trip off the delivery that held his areas (Samson, Emerald, 5-9 Dec 2026).
  */
 async function pickVersion(versions, areas, samplePoints) {
   if (versions.length === 1) return versions[0];
+  if (samplePoints.length && areas.length) {
+    const mine = new Map();
+    for (const a of areas) {
+      const key = String(a.networkVersionId);
+      const test = makeAreaTester([prepareArea(a)], 0);
+      const n = samplePoints.filter((pt) => test(pt)).length;
+      if (n) mine.set(key, (mine.get(key) || 0) + n);
+    }
+    let bestMine = null;
+    for (const v of versions) {
+      const n = mine.get(String(v._id)) || 0;
+      if (n > 0 && (!bestMine || n > (mine.get(String(bestMine._id)) || 0))) bestMine = v;
+    }
+    if (bestMine) return bestMine;
+  }
   if (samplePoints.length) {
     const hits = await Promise.all(
       versions.map((v) =>
@@ -104,6 +124,9 @@ async function assignedAreasForTrip(trip, samplePoints = []) {
   const version = await pickVersion(versions, [...areas, ...laterAreas], samplePoints);
   const inVersion = (list) =>
     list.filter((a) => String(a.networkVersionId) === String(version._id)).map(prepareArea);
+  const sameProject = new Set(versions.filter((v) => String(v.projectId) === String(version.projectId)).map((v) => String(v._id)));
+  const inProject = (list) => list.filter((a) => sameProject.has(String(a.networkVersionId))).map(prepareArea);
+  const heldIds = new Set(areas.map((a) => String(a._id)));
 
   return {
     networkVersionId: version._id,
@@ -121,6 +144,13 @@ async function assignedAreasForTrip(trip, samplePoints = []) {
      * given it did that polygon's work, just early. Only the UKM split uses them.
      */
     laterAreas: inVersion(laterAreas).filter((a) => !areas.some((h) => String(h._id) === String(a._id))),
+    /**
+     * The same two lists over EVERY live delivery of the project. A trip's figures are measured
+     * against these (linkCoverage.computeTripLinkMetrics): where deliveries overlap, a driver's
+     * areas can sit in several of them, and a road inside any of them is his assigned work.
+     */
+    allAreas: inProject(areas),
+    allLaterAreas: inProject(laterAreas).filter((a) => !heldIds.has(String(a._id))),
   };
 }
 

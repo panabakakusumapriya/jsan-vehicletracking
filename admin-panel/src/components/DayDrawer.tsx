@@ -55,6 +55,27 @@ const rgb = (c: [number, number, number]) => `rgb(${c[0]},${c[1]},${c[2]})`;
 const assignedOf = (t: Trip) => (t.linkUkmNetworkMeters == null ? null : t.linkUkmMeters ?? null);
 const outsideOf = (t: Trip) =>
   t.linkUkmNetworkMeters == null ? null : Math.max(0, (t.linkUkmNetworkMeters ?? 0) - (t.linkUkmMeters ?? 0));
+/** The overlap warning on a trip card: what the system did so the UKM stays accurate. */
+function OverlapNote({ o }: { o: NonNullable<Trip['ukmOverlap']> }) {
+  const shared = o.sharedMeters > 0
+    ? ` (${km(o.sharedMeters)} found in more than one network; ${km(o.copiesMeters)} of duplicate copies not counted again)`
+    : '';
+  const where = o.areaNetworks.length ? ` in ${o.areaNetworks.join(', ')}` : '';
+  return (
+    <div className="dd-overlap" role="note">
+      <b>Overlapping road networks</b>
+      <span>
+        {o.networks.length > 1 && <>
+          This trip's roads appear in {o.networks.length} networks: {o.networks.join(', ')}.
+          {' '}Each road was counted once{shared}.
+          {' '}Assigned UKM is the new road inside the driver's areas{where}; the rest is Outside UKM.{' '}
+        </>}
+        {o.earlierMeters > 0 && `${km(o.earlierMeters)} of these roads was first driven earlier by another trip in another network, so it is not new road for this trip.`}
+      </span>
+    </div>
+  );
+}
+
 const plateOf = (v: Trip['vehicleId']) => (typeof v === 'object' && v ? v.plateNumber : null);
 const sourceOf = (t: Trip) => (!t.importBatchId ? null : /^vts-/.test(t.importBatchId) ? 'VTS' : 'imported');
 
@@ -257,6 +278,7 @@ export function DayDrawer({
                     <div><dt>GPS points</dt><dd>{t.pointCount ? t.pointCount.toLocaleString() : '-'}</dd></div>
                     <div><dt>Vehicle</dt><dd>{plateOf(t.vehicleId) || '-'}</dd></div>
                   </dl>
+                  {t.ukmOverlap && <OverlapNote o={t.ukmOverlap} />}
                   {on && t.status !== 'active' && <AlreadyDrivenList state={alreadyDriven} />}
                   <div className="dd-card-foot">
                     <span className="dd-route-kind">

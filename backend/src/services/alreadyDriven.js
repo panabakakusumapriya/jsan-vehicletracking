@@ -123,7 +123,7 @@ async function alreadyDriven(tripId, { shapes = false } = {}) {
         )
       ).map((r) => [r.linkId, r])
     );
-    const mine = new Set(a.ctx.areas.map((x) => String(x._id)));
+    const mine = new Set((a.ctx.allAreas || a.ctx.areas).map((x) => String(x._id)));
     const groups = new Map();
     let ownInside = 0;
     let ownOutside = 0;

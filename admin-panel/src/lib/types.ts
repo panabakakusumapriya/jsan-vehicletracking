@@ -499,6 +499,14 @@ export interface Trip {
   linkUkmNetworkMeters?: number | null;
   linkUkmShapes?: string[] | null;
   linkCoveredCount?: number | null;
+  /** How UKM was kept accurate where road networks overlap; null when one network only. */
+  ukmOverlap?: {
+    networks: string[];
+    sharedMeters: number;
+    copiesMeters: number;
+    earlierMeters: number;
+    areaNetworks: string[];
+  } | null;
   /** Positions in the cleaned route. Real coordinates; not GPS fixes. See Trip.cleanedPointCount. */
   cleanedPointCount?: number | null;
   // 'skipped' = not a drive (parked GPS jitter), so there is nothing to measure against the

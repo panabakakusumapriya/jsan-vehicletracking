@@ -236,6 +236,16 @@ const tripSchema = new mongoose.Schema(
     linkUkmShapes: { type: [String], default: undefined },
     // Links this trip drove at all, owned or repeat.
     linkCoveredCount: { type: Number, default: null },
+    /**
+     * How the UKM was kept accurate where road networks overlap (linkCoverage.figuresFromLedger),
+     * for the manager's day card. null when the trip's new roads lay in one network only.
+     *   networks       labels of the networks the trip's new roads were found in
+     *   sharedMeters   new road found in 2+ networks, counted once
+     *   copiesMeters   the extra copies of that road, not counted again
+     *   earlierMeters  road another network credits to an earlier drive, not new for this trip
+     *   areaNetworks   labels of the networks holding the driver's areas used for Assigned UKM
+     */
+    ukmOverlap: { type: mongoose.Schema.Types.Mixed, default: null },
     // no_network - the trip's project has no active network version, so there is nothing to measure
     //              against. Not an error; not zero either.
     // skipped    - a parked-GPS-jitter session (services/tripNoise.js); nothing to attribute.

@@ -2097,6 +2097,8 @@ select.input { cursor: pointer; }
 .dd-facts > div { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; border-bottom: 1px dashed var(--line-2); padding-bottom: 3px; }
 .dd-facts dt { color: var(--muted); }
 .dd-facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.dd-overlap { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 8px; padding: 7px 9px; border-radius: 8px; border: 1px solid #f3d38b; background: #fdf6e3; color: #6b4e0a; font-size: 12px; line-height: 1.4; }
+.dd-overlap b::before { content: '!'; display: inline-grid; place-items: center; width: 15px; height: 15px; margin-right: 6px; border-radius: 50%; background: #d9a21b; color: #fff; font-size: 10.5px; font-weight: 800; }
 .dd-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
 .dd-route-kind { color: var(--muted); }
 .dd-card-foot a { font-weight: 700; color: var(--brand); white-space: nowrap; }

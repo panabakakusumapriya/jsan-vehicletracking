@@ -340,7 +340,9 @@ async function analyseTrip(trip, { others: withOthers = true } = {}) {
   if (!steps.length) return { ctx, steps, index: null, covered: new Map(), split: null, others: [] };
 
   const index = routeIndex(steps);
-  const split = ctx.areas.length ? splitByArea(index.items, ctx.areas) : null;
+  // In/out of area against the driver's areas in every live delivery (see assignedAreasForTrip).
+  const mineAll = ctx.allAreas || ctx.areas;
+  const split = mineAll.length ? splitByArea(index.items, mineAll) : null;
   const links = await candidateLinks(ctx.networkVersionId, index.items);
   const covered = matchLinks(index, links);
 
@@ -596,7 +598,127 @@ const NULL_METRICS = {
   linkUkmMeters: null,
   linkUkmNetworkMeters: null,
   linkCoveredCount: null,
+  ukmOverlap: null,
 };
+
+/**
+ * A trip's UKM from the ledger, over EVERY live delivery the trip claimed in, each road once.
+ *
+ * Deliveries overlap on the ground (QLD: the P2 polygons, two copies of the highway roads and two
+ * roads-only deliveries all over Emerald), and the same road appears in each under the same LINK_ID.
+ * Measured against one delivery, the trip was credited only with what that delivery held: when the
+ * one picked was a delivery where the driver had no area, his in-area work read as outside UKM, or
+ * as nothing at all (Samson Gachunu, 5-9 Dec 2026: 69.6 km shown against 666.5 km driven).
+ *
+ *   new road  = a link this trip is first on, in a delivery it claimed in, that no other live
+ *               delivery credits to an earlier drive (first driver wins, once per road)
+ *   assigned  = a new road whose ledger row lies in one of the driver's areas, in any delivery
+ *   outside   = the rest of the new road (networkMeters - ukmMeters, read by every screen)
+ *
+ * Outside UKM therefore fills for every measured trip, assigned driver or not.
+ */
+async function figuresFromLedger(trip, a, assigned, later) {
+  const live = [...new Set([a.ctx.networkVersionId, ...(a.ctx.liveVersionIds || [])].map(String))];
+  // Shapes and the covered count come from the route analysis, in every delivery it matched.
+  const linkOf = new Map();
+  for (const [linkId, hit] of a.covered) linkOf.set(linkId, hit.link);
+  for (const o of a.others || []) for (const [linkId, hit] of o.covered) if (!linkOf.has(linkId)) linkOf.set(linkId, hit.link);
+
+  const mine = await LinkCoverage.find({ firstTripId: trip._id, networkVersionId: { $in: live } })
+    .select('linkId lengthMeters areaId firstAt networkVersionId')
+    .lean();
+  const byLink = new Map();
+  for (const r of mine) {
+    const e = byLink.get(r.linkId) || { lengthMeters: r.lengthMeters, firstAt: r.firstAt, areaIds: [], versions: [] };
+    if (r.areaId) e.areaIds.push(String(r.areaId));
+    e.versions.push(String(r.networkVersionId));
+    if (new Date(r.firstAt) < new Date(e.firstAt)) e.firstAt = r.firstAt;
+    byLink.set(r.linkId, e);
+  }
+
+  // The same road credited to an EARLIER drive in another delivery is not new road for this trip:
+  // e.g. a delivery imported after that drive, whose ledger never saw it. Unless a manager cleared
+  // that road's driven data after the earlier drive: a clear empties the ledger of the delivery it
+  // was made in, but the duplicate copies of the same road in other deliveries keep their old rows,
+  // and those must not take the road back from the driver who re-drove it (Samson: Central
+  // Highlands - West and the highway zones, cleared 4 and 7 Dec 2026, would have lost ~400 km).
+  const beaten = new Set();
+  const ids = [...byLink.keys()];
+  for (let i = 0; i < ids.length; i += BULK_CHUNK) {
+    const chunk = ids.slice(i, i + BULK_CHUNK);
+    const rows = await LinkCoverage.find({
+      networkVersionId: { $in: live },
+      linkId: { $in: chunk },
+      firstTripId: { $ne: trip._id },
+    })
+      .select('linkId firstTripId firstDriverId firstAt')
+      .lean();
+    const earlier = rows.filter((r) => {
+      const e = byLink.get(r.linkId);
+      return e && earlierThan(r.firstAt, r.firstTripId, e.firstAt, trip._id);
+    });
+    if (!earlier.length) continue;
+    const resets = await CoverageReset.find({ projectId: a.ctx.projectId, linkIds: { $in: [...new Set(earlier.map((r) => r.linkId))] } })
+      .select('resetAt linkIds clearedDriverId windowFrom windowTo')
+      .lean();
+    const clearedFor = (r) => resets.some((row) => {
+      if (!row.linkIds.includes(r.linkId)) return false;
+      if (row.clearedDriverId && String(row.clearedDriverId) !== String(r.firstDriverId)) return false;
+      const t = new Date(r.firstAt).getTime();
+      return row.windowFrom
+        ? t >= new Date(row.windowFrom).getTime() && t < new Date(row.windowTo).getTime()
+        : t <= new Date(row.resetAt).getTime();
+    });
+    for (const r of earlier) if (!clearedFor(r)) beaten.add(r.linkId);
+  }
+
+  let ukmMeters = 0;
+  let laterMeters = 0;
+  let networkMeters = 0;
+  let sharedMeters = 0;
+  let copiesMeters = 0;
+  let earlierMeters = 0;
+  const networks = new Set();
+  const areaNetworks = new Set();
+  const areaVersion = new Map();
+  for (const r of mine) if (r.areaId) areaVersion.set(String(r.areaId), String(r.networkVersionId));
+  const shapes = [];
+  for (const [linkId, e] of byLink) {
+    if (beaten.has(linkId)) {
+      earlierMeters += e.lengthMeters;
+      continue;
+    }
+    networkMeters += e.lengthMeters;
+    for (const v of e.versions) networks.add(v);
+    if (e.versions.length > 1) {
+      sharedMeters += e.lengthMeters;
+      copiesMeters += e.lengthMeters * (e.versions.length - 1);
+    }
+    const areaId = e.areaIds.find((id) => assigned.has(id));
+    if (!areaId) continue;
+    areaNetworks.add(areaVersion.get(areaId));
+    ukmMeters += e.lengthMeters;
+    if (later.has(areaId)) laterMeters += e.lengthMeters;
+    const link = linkOf.get(linkId);
+    if (link && link.geometry) shapes.push(encodePolyline6(link.geometry.coordinates.map(([lon, lat]) => ({ lat, lon }))));
+  }
+  let ukmOverlap = null;
+  if (networks.size > 1 || earlierMeters > 0) {
+    const ids = [...new Set([...networks, ...areaNetworks])].filter(Boolean);
+    const labels = new Map(
+      (await NetworkVersion.find({ _id: { $in: ids } }).select('label').lean()).map((v) => [String(v._id), v.label])
+    );
+    const named = (set) => [...set].filter(Boolean).map((id) => labels.get(id) || 'a network').sort();
+    ukmOverlap = {
+      networks: named(networks),
+      sharedMeters: Math.round(sharedMeters),
+      copiesMeters: Math.round(copiesMeters),
+      earlierMeters: Math.round(earlierMeters),
+      areaNetworks: named(areaNetworks),
+    };
+  }
+  return { ukmMeters, laterMeters, networkMeters, shapes, coveredCount: linkOf.size, ukmOverlap };
+}
 
 /**
  * Work out one trip's figures from the ledger as it stands, and persist them. A trip's numbers are
@@ -620,8 +742,9 @@ async function computeTripLinkMetrics(tripId, analysis = null) {
     return { tripId: trip._id, ...set, ...eff };
   };
 
-  // Figures are the trip's own delivery's only, so the other deliveries are not looked up.
-  const a = analysis || (await analyseTrip(trip, { others: false }));
+  // Figures are measured over every live delivery the route reached (figuresFromLedger), so the
+  // other deliveries are looked up too: their links carry the shapes of assigned roads there.
+  const a = analysis || (await analyseTrip(trip));
   if (!a.ctx) {
     return finish({
       ...NULL_METRICS,
@@ -632,7 +755,9 @@ async function computeTripLinkMetrics(tripId, analysis = null) {
     });
   }
 
-  const assignedIds = a.ctx.areas.map((x) => x._id);
+  // The driver's areas in EVERY live delivery of the project, not only the one the trip is filed
+  // under: where deliveries overlap, his polygons and his highway zones can sit in different ones.
+  const assignedIds = (a.ctx.allAreas || a.ctx.areas).map((x) => x._id);
   // Before anything is measured, the basis is what the driver held during the trip.
   const heldBasis = assignedIds.length ? 'assigned' : 'global';
   const { eligible, status } = eligibility(trip);
@@ -648,27 +773,12 @@ async function computeTripLinkMetrics(tripId, analysis = null) {
     });
   }
 
-  const held = await ledgerFor(a.ctx.networkVersionId, a.covered.keys());
   // Polygons assigned to the driver after this trip count for the roads it was first on inside
   // them (see assignedAreasForTrip) — the same driver's early work, not outside driving.
-  const laterIds = (a.ctx.laterAreas || []).map((x) => String(x._id));
-  const assigned = new Set([...assignedIds.map(String), ...laterIds]);
-  const later = new Set(laterIds);
-  let ukmMeters = 0;
-  let laterMeters = 0;
-  let networkMeters = 0;
-  const shapes = [];
-  for (const [linkId, hit] of a.covered) {
-    const row = held.get(linkId);
-    if (!row || String(row.firstTripId) !== String(trip._id)) continue;
-    networkMeters += hit.link.lengthMeters;
-    if (hit.link.areaId && assigned.has(String(hit.link.areaId))) {
-      ukmMeters += hit.link.lengthMeters;
-      if (later.has(String(hit.link.areaId))) laterMeters += hit.link.lengthMeters;
-      const coords = hit.link.geometry.coordinates;
-      shapes.push(encodePolyline6(coords.map(([lon, lat]) => ({ lat, lon }))));
-    }
-  }
+  const laterIds = (a.ctx.allLaterAreas || a.ctx.laterAreas || []).map((x) => String(x._id));
+  const { ukmMeters, laterMeters, networkMeters, shapes, coveredCount, ukmOverlap } = await figuresFromLedger(
+    trip, a, new Set([...assignedIds.map(String), ...laterIds]), new Set(laterIds)
+  );
   // A free-drive trip becomes an assigned one only if it actually drove a polygon the driver was
   // given later; any other free drive stays on global UKM, untouched.
   const basis = assignedIds.length || laterMeters > 0 ? 'assigned' : 'global';
@@ -682,7 +792,8 @@ async function computeTripLinkMetrics(tripId, analysis = null) {
     linkUkmMeters: basis === 'assigned' ? ukmMeters : null,
     linkUkmNetworkMeters: networkMeters,
     linkUkmShapes: shapes,
-    linkCoveredCount: a.covered.size,
+    linkCoveredCount: coveredCount,
+    ukmOverlap,
     linkCoverageStatus: status, // 'computed' or 'review'
     ukmBasis: basis,
   };
@@ -953,6 +1064,7 @@ module.exports = {
   releaseLinks,
   // exported for the tests
   analyseTrip,
+  figuresFromLedger,
   matchLinks,
   sampleLink,
   routeIndex,
