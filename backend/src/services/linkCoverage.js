@@ -683,6 +683,7 @@ async function figuresFromLedger(trip, a, assigned, later) {
   const areaVersion = new Map();
   for (const r of mine) if (r.areaId) areaVersion.set(String(r.areaId), String(r.networkVersionId));
   const shapes = [];
+  const assignedLinks = [];
   for (const [linkId, e] of byLink) {
     if (beaten.has(linkId)) {
       earlierMeters += e.lengthMeters;
@@ -699,6 +700,19 @@ async function figuresFromLedger(trip, a, assigned, later) {
     areaNetworks.add(areaVersion.get(areaId));
     ukmMeters += e.lengthMeters;
     if (later.has(areaId)) laterMeters += e.lengthMeters;
+    assignedLinks.push(linkId);
+  }
+  // Shapes of the assigned roads. Roads the route analysis did not match in this pass (another
+  // delivery, when the trip is re-figured without re-matching every delivery) are read by id: one
+  // indexed lookup instead of matching the whole route against every overlapping delivery again.
+  const missing = assignedLinks.filter((id) => !linkOf.get(id) || !linkOf.get(id).geometry);
+  for (let i = 0; i < missing.length; i += BULK_CHUNK) {
+    const rows = await RoadLink.find({ networkVersionId: { $in: live }, linkId: { $in: missing.slice(i, i + BULK_CHUNK) } })
+      .select('linkId geometry.coordinates')
+      .lean();
+    for (const r of rows) if (!linkOf.get(r.linkId) || !linkOf.get(r.linkId).geometry) linkOf.set(r.linkId, r);
+  }
+  for (const linkId of assignedLinks) {
     const link = linkOf.get(linkId);
     if (link && link.geometry) shapes.push(encodePolyline6(link.geometry.coordinates.map(([lon, lat]) => ({ lat, lon }))));
   }
@@ -717,7 +731,9 @@ async function figuresFromLedger(trip, a, assigned, later) {
       areaNetworks: named(areaNetworks),
     };
   }
-  return { ukmMeters, laterMeters, networkMeters, shapes, coveredCount: linkOf.size, ukmOverlap };
+  // Links the route drove, in the delivery the trip is filed under: the same count whichever path
+  // (attribution or a re-figure) computed it.
+  return { ukmMeters, laterMeters, networkMeters, shapes, coveredCount: a.covered.size, ukmOverlap };
 }
 
 /**
@@ -742,9 +758,9 @@ async function computeTripLinkMetrics(tripId, analysis = null) {
     return { tripId: trip._id, ...set, ...eff };
   };
 
-  // Figures are measured over every live delivery the route reached (figuresFromLedger), so the
-  // other deliveries are looked up too: their links carry the shapes of assigned roads there.
-  const a = analysis || (await analyseTrip(trip));
+  // Figures come from the ledger over every live delivery (figuresFromLedger), which the claims
+  // already cover, so a re-figure does not re-match the route against the other deliveries.
+  const a = analysis || (await analyseTrip(trip, { others: false }));
   if (!a.ctx) {
     return finish({
       ...NULL_METRICS,

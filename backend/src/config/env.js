@@ -156,6 +156,8 @@ module.exports = {
   // whatever's left over is picked up on the next tick. Keeps a backlog from hammering the
   // free community server all at once.
   MAP_MATCH_MAX_PER_TICK: parseInt(process.env.MAP_MATCH_MAX_PER_TICK || '5', 10),
+  // Trips brought up to UKM-across-overlapping-networks per sweep (mapMatcher.tick).
+  UKM_UPGRADE_PER_TICK: parseInt(process.env.UKM_UPGRADE_PER_TICK || '10', 10),
   // Valhalla traces get chunked past this many points per /trace_route call, since a long
   // offline-sync trip (thousands of points) is not a reasonable single request against shared
   // community infra.

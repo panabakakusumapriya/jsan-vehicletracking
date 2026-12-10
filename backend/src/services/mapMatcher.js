@@ -203,6 +203,9 @@ async function processTrip(tripId) {
 const SWEEP_EVERY_MS = 10 * 60 * 1000;
 let lastSweepAt = 0;
 let sweepBacklog = false;
+// Trips already tried by the UKM-upgrade sweep in this process (see tick): a trip that fails is not
+// retried until restart, so one bad trip cannot hold the head of the queue.
+const upgradeTried = new Set();
 
 /** One full sweep. Exported so tests can drive it without waiting on the timer. */
 async function tick({ sweep = true } = {}) {
@@ -325,6 +328,45 @@ async function tick({ sweep = true } = {}) {
       // eslint-disable-next-line no-console
       console.error('map-matcher: link coverage catch-up sweep failed:', err.message);
     }
+
+    // Trips whose figures predate UKM-across-overlapping-networks (linkCoverage.figuresFromLedger):
+    // they carry no `ukmOverlap` field, which the new code always writes (null or a note). Brought
+    // up to date here, oldest first, a batch a tick, so no trip keeps a figure measured against
+    // one network only. Broken matches (a snapped route far longer than the GPS drive: 14,539 km
+    // for a 50 km drive) are left out; their route box covers half a continent. A trip that fails
+    // is not tried again until the process restarts, so one bad trip cannot hold up the rest.
+    try {
+      const pending = await Trip.find({
+        status: { $in: ['completed', 'timed_out'] },
+        linkCoverageStatus: { $in: ['computed', 'review', 'failed'] },
+        ukmOverlap: { $exists: false },
+        _id: { $nin: [...upgradeTried] },
+        $nor: [{
+          $expr: {
+            $and: [
+              { $gt: [{ $ifNull: ['$cleanedDistanceMeters', 0] }, { $multiply: [2, { $ifNull: ['$distanceMeters', 0] }] }] },
+              { $gt: [{ $subtract: [{ $ifNull: ['$cleanedDistanceMeters', 0] }, { $ifNull: ['$distanceMeters', 0] }] }, 50000] },
+            ],
+          },
+        }],
+      })
+        .select('_id')
+        .sort({ startedAt: 1 })
+        .limit(env.UKM_UPGRADE_PER_TICK);
+      for (const { _id } of pending) {
+        upgradeTried.add(_id);
+        try {
+          await attributeTripLinks(_id);
+          counts.ukmUpgraded = (counts.ukmUpgraded || 0) + 1;
+        } catch (err) {
+          // eslint-disable-next-line no-console
+          console.error(`map-matcher: UKM upgrade failed for trip ${_id}:`, err.message);
+        }
+      }
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.error('map-matcher: UKM upgrade sweep failed:', err.message);
+    }
   }
 
   return counts;
@@ -342,7 +384,11 @@ function startMapMatcher() {
       const counts = await tick({ sweep });
       if (sweep) {
         lastSweepAt = Date.now();
-        sweepBacklog = Boolean(counts.ukmRecomputed || counts.globalUkmAttributed || counts.linkCoverageAttributed);
+        sweepBacklog = Boolean(counts.ukmRecomputed || counts.globalUkmAttributed || counts.linkCoverageAttributed || counts.ukmUpgraded);
+        if (counts.ukmUpgraded) {
+          // eslint-disable-next-line no-console
+          console.log(`map-matcher: ${counts.ukmUpgraded} trip(s) brought up to UKM across overlapping networks`);
+        }
       }
       const { matched, skipped, failed } = counts;
       if (matched || skipped || failed) {
