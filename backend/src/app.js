@@ -130,6 +130,7 @@ function createApp() {
         // Every panel change, sign-in and export is recorded; GET /api/audit-logs reads it.
         activityLog: true,
         ukmAcrossNetworks: true,
+        batchedRoadQueries: true,
         // Setting an account's password refuses every token issued before the change (REST and
         // socket), so a reset signs that account out everywhere at once. Before this build an old
         // token stayed valid until its JWT expiry. See User.passwordChangedAt.

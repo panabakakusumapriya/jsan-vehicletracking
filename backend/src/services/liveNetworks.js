@@ -40,18 +40,19 @@ async function liveNetworkVersions(projectIds) {
     .lean();
   if (!all.length) return [];
 
-  // exists() per version rather than distinct() over the ledgers: both ride an index prefix and
-  // stop at the first row, and this runs on every my-areas poll from every phone.
-  const flags = await Promise.all(
-    all.map(async (v) => {
-      if (v.status === 'active' || v.keepLive) return true;
-      const [cov, asg] = await Promise.all([
-        LinkCoverage.exists({ networkVersionId: v._id }),
-        AreaAssignment.exists({ networkVersionId: v._id, releasedAt: null }),
-      ]);
-      return Boolean(cov || asg);
-    })
-  );
+  // Which of the rest hold coverage or a live assignment: two queries for all of them, not two per
+  // version (34 round trips on PRJ-025's 17 deliveries, on every my-areas poll from every phone and
+  // every trip attributed). distinct() on the leading key of each index is a DISTINCT_SCAN: it hops
+  // from one version's first key to the next, never reading the rows in between.
+  const unsure = all.filter((v) => !(v.status === 'active' || v.keepLive)).map((v) => v._id);
+  const [covIds, asgIds] = unsure.length
+    ? await Promise.all([
+      LinkCoverage.distinct('networkVersionId', { networkVersionId: { $in: unsure } }),
+      AreaAssignment.distinct('networkVersionId', { networkVersionId: { $in: unsure }, releasedAt: null }),
+    ])
+    : [[], []];
+  const held = new Set([...covIds, ...asgIds].map(String));
+  const flags = all.map((v) => v.status === 'active' || Boolean(v.keepLive) || held.has(String(v._id)));
 
   return all
     .filter((_, i) => flags[i])

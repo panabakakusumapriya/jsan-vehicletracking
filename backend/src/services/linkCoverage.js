@@ -43,6 +43,8 @@ const { syncEffectiveUkm } = require('./ukmBasis');
 // whole trip's bbox — pulls tens of thousands of links for a rural trip that only drove a few
 // hundred of them.
 const WINDOW_METERS = 3000;
+// Route windows asked for in one road query (candidateLinks); one $or branch each.
+const WINDOWS_PER_QUERY = 50;
 // Sample spacing along a link when measuring how much of it the route touched. Links average 94 m,
 // so this is ~12 samples each — fine enough that the 60 % threshold means what it says.
 const SAMPLE_METERS = 8;
@@ -198,38 +200,43 @@ async function candidateLinks(networkVersionId, items, extent = null) {
   let acc = 0;
   let shape = -1;
 
-  const flush = async () => {
+  // The windows are cut first, then asked for together: one query per WINDOWS_PER_QUERY windows,
+  // each window one branch of an $or that the 2dsphere index serves branch by branch. The same
+  // windows as one query each, so the same links; a 180 km route over five overlapping deliveries
+  // went from 420 road queries to 10.
+  const boxes = [];
+  const cut = () => {
     if (!pts.length) return;
     const [w, s, e, n] = bboxPad(bboxOf(pts), env.LINK_COVER_BUFFER_METERS + 5);
-    // A window nowhere near the delivery cannot find any of its links: skip the round trip.
-    if (extent && !boxesIntersect([w, s, e, n], extent)) {
-      pts = [];
-      acc = 0;
-      return;
-    }
+    // A window nowhere near the delivery cannot find any of its links: not asked at all.
+    if (!extent || boxesIntersect([w, s, e, n], extent)) boxes.push([w, s, e, n]);
+    pts = [];
+    acc = 0;
+  };
+  for (const it of items) {
+    if (shape !== -1 && it.shapeIndex !== shape) cut();
+    shape = it.shapeIndex;
+    pts.push(it.p, it.q);
+    acc += it.meters;
+    if (acc >= WINDOW_METERS) cut();
+  }
+  cut();
+
+  for (let i = 0; i < boxes.length; i += WINDOWS_PER_QUERY) {
     const rows = await RoadLink.find({
       networkVersionId,
-      geometry: {
-        $geoIntersects: {
-          $geometry: { type: 'Polygon', coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] },
+      $or: boxes.slice(i, i + WINDOWS_PER_QUERY).map(([w, s, e, n]) => ({
+        geometry: {
+          $geoIntersects: {
+            $geometry: { type: 'Polygon', coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] },
+          },
         },
-      },
+      })),
     })
       .select('linkId funcClass dirTravel areaId priority lengthMeters geometry.coordinates')
       .lean();
     for (const r of rows) if (!links.has(r.linkId)) links.set(r.linkId, r);
-    pts = [];
-    acc = 0;
-  };
-
-  for (const it of items) {
-    if (shape !== -1 && it.shapeIndex !== shape) await flush();
-    shape = it.shapeIndex;
-    pts.push(it.p, it.q);
-    acc += it.meters;
-    if (acc >= WINDOW_METERS) await flush();
   }
-  await flush();
   return links;
 }
 
