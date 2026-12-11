@@ -47,7 +47,7 @@ const BLUE: [number, number, number] = [37, 99, 235];
  *
  * 2026-12-03: FC3 was green and FC5 slate. On the phone the drive in progress is a green line, so
  * green FC3 roads read as already driven, and slate FC5 (by far the most road) barely showed. FC5 is
- * now the red every road to drive used to be, and FC3 violet, a hue no other map line uses.
+ * now the red every road to drive used to be, and FC3 magenta, clear of both driven blue and FC5 red.
  *
  * Copied in the driver app (JSAN-AUTO-TRACKING/src/components/mapTypes.ts FC_COLORS) and the KML
  * export (backend services/drivenRoadsExport.js FC_HEX), so a class looks the same everywhere:
@@ -56,8 +56,8 @@ const BLUE: [number, number, number] = [37, 99, 235];
 export const FC_COLORS: Record<number, [number, number, number]> = {
   1: [249, 115, 22], // orange — motorways
   2: [202, 138, 4], // dark yellow — the bright one sank into the yellow of an unassigned area
-  3: [109, 40, 217], // violet (was green: read as the phone's green "your route" line)
-  4: [122, 74, 36], // chocolate brown (was fuchsia: too close to violet FC3)
+  3: [192, 38, 211], // magenta (violet read as driven blue at 2 px; hot pink as FC5 red; green as the phone's "your route" line)
+  4: [122, 74, 36], // chocolate brown (was fuchsia: too close to the old violet FC3)
   5: [220, 38, 38], // red, the classic "to drive" red (was slate: too faint) — local streets
 };
 const FC_UNKNOWN: [number, number, number] = [148, 163, 184];

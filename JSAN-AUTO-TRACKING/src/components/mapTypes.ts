@@ -27,8 +27,8 @@ export type RoadTuple = [string, number, 0 | 1, [number, number][]];
 export const FC_COLORS: Record<number, string> = {
   1: '#f97316', // orange: motorways
   2: '#ca8a04', // dark yellow
-  3: '#6d28d9', // violet (was green: looked like the green "your route" line)
-  4: '#7a4a24', // chocolate brown (was fuchsia: too close to violet FC3)
+  3: '#c026d3', // magenta (violet read as driven blue at 2 px; hot pink as FC5 red; green as the "your route" line)
+  4: '#7a4a24', // chocolate brown (was fuchsia: too close to the old violet FC3)
   5: '#dc2626', // red, the classic "to drive" red (was slate: too faint): local streets
 };
 
