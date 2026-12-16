@@ -131,6 +131,8 @@ function createApp() {
         activityLog: true,
         ukmAcrossNetworks: true,
         batchedRoadQueries: true,
+        // Ingest stores a whole upload batch in one database write, not one per point.
+        batchIngest: true,
         // Setting an account's password refuses every token issued before the change (REST and
         // socket), so a reset signs that account out everywhere at once. Before this build an old
         // token stayed valid until its JWT expiry. See User.passwordChangedAt.

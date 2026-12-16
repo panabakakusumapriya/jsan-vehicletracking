@@ -113,6 +113,38 @@ async function splitAfterForcedClose(driverId, groups) {
   return { trips, continued };
 }
 
+/**
+ * Store a batch of checked points in ONE database write. Returns Map(index -> { code, message })
+ * of the points the database itself refused (code 11000 = it already holds that clientId).
+ *
+ * One write per batch, never one per point. Points used to be created one at a time, which was
+ * invisible while the database answered in a few ms. On 14 Dec 2026 each round trip rose to about
+ * 150 ms, so a full 200-point batch needed over 30 s, the phone's own timeout: it gave up, re-sent
+ * the same 200, and no backlog could drain (4,500 uploads dropped in a day, drivers unable to
+ * sign out).
+ *
+ * The driver's insertMany, not the model's: Mongoose copies the write errors and loses their
+ * `code`, which is the only thing telling "already stored" from "cannot be stored".
+ *
+ * Any other failure (database unreachable) is thrown: nothing is acked, so the phone keeps its
+ * points and sends them again.
+ */
+async function insertPoints(docs) {
+  const refused = new Map();
+  if (!docs.length) return refused;
+  try {
+    await LocationPoint.collection.insertMany(
+      docs.map((d) => ({ ...d.toObject(), __v: 0 })),
+      { ordered: false } // one refused point must not stop the rest
+    );
+  } catch (err) {
+    const writeErrors = err && err.writeErrors ? [].concat(err.writeErrors) : [];
+    if (!writeErrors.length) throw err;
+    for (const w of writeErrors) refused.set(w.index, { code: w.code, message: w.errmsg || 'write refused' });
+  }
+  return refused;
+}
+
 exports.ingest = asyncHandler(async (req, res) => {
   const driver = req.user;
   const points = Array.isArray(req.body?.points) ? req.body.points : [];
@@ -240,9 +272,42 @@ exports.ingest = asyncHandler(async (req, res) => {
     let addedCount = 0;
     let maxSpeed = trip.maxSpeedKmh || 0;
 
+    /**
+     * A point the server will never be able to store: kept raw in RejectedPoint, and acked anyway.
+     *
+     * One bad point must never fail the whole batch. It used to (a 500 for the entire request), so
+     * nothing was acked, the device deleted nothing and re-sent the identical oldest 200 points
+     * forever: that is how a driver's phone reached 25 GB in a month. So ack it, the queue drains
+     * past it, and it is reported separately rather than silently discarded.
+     */
+    const reject = (p, reason) => {
+      toPreserve.push({
+        driverId: driver._id,
+        clientId: p.clientId || null,
+        clientTripId: p.clientTripId || null,
+        reason,
+        raw: p,
+      });
+      if (p.clientId) {
+        acceptedClientIds.push(p.clientId);
+        rejectedClientIds.push({ clientId: p.clientId, reason });
+      }
+    };
+
+    // Check every point here first, so the database is asked once for the whole batch.
+    const rows = [];
     for (const p of pts) {
       const recordedAt = new Date(p.recordedAt);
-      const doc = {
+      const badPoint =
+        !Number.isFinite(p.lat) || !Number.isFinite(p.lon) ||
+        p.lat < -90 || p.lat > 90 || p.lon < -180 || p.lon > 180
+          ? 'coordinates out of range'
+          : Number.isNaN(recordedAt.getTime())
+            ? 'unparseable recordedAt'
+            : null;
+      if (badPoint) { reject(p, badPoint); continue; }
+
+      const doc = new LocationPoint({
         clientId: p.clientId || null,
         tripId: trip._id,
         driverId: driver._id,
@@ -256,79 +321,32 @@ exports.ingest = asyncHandler(async (req, res) => {
         batteryLevel: p.batteryLevel ?? null,
         isMoving: p.isMoving ?? true,
         recordedAt,
-      };
+      });
+      const invalid = doc.validateSync();
+      if (invalid) { reject(p, invalid.message); continue; }
+      rows.push({ p, doc });
+    }
 
-      // Reject unusable points BEFORE hitting Mongo, and ack them anyway — see the catch below
-      // for why refusing to ack is the expensive option.
-      const badPoint =
-        !Number.isFinite(p.lat) || !Number.isFinite(p.lon) ||
-        p.lat < -90 || p.lat > 90 || p.lon < -180 || p.lon > 180
-          ? 'coordinates out of range'
-          : Number.isNaN(recordedAt.getTime())
-            ? 'unparseable recordedAt'
-            : null;
+    const refused = await insertPoints(rows.map((r) => r.doc));
 
-      if (badPoint) {
-        toPreserve.push({
-          driverId: driver._id,
-          clientId: p.clientId || null,
-          clientTripId: p.clientTripId || null,
-          reason: badPoint,
-          raw: p,
-        });
-        if (p.clientId) {
-          acceptedClientIds.push(p.clientId);
-          rejectedClientIds.push({ clientId: p.clientId, reason: badPoint });
-        }
-        continue;
-      }
-
-      try {
-        await LocationPoint.create(doc);
-      } catch (e) {
-        if (e.code === 11000) {
-          // Already ingested (duplicate clientId) — safe to ack so device can delete it.
-          if (p.clientId) acceptedClientIds.push(p.clientId);
-          continue;
-        }
-
-        /**
-         * One bad point must never fail the whole batch.
-         *
-         * This used to `throw`, which 500s the entire request — so NOTHING is acked, the device
-         * deletes nothing, and on its next trigger it re-sends the identical oldest 200 points.
-         * Because the device uploads on every GPS fix (~3 s) and retries 3x per attempt, a single
-         * permanently-unstorable row becomes an infinite re-upload loop: ~50 KB re-sent every few
-         * seconds, forever. That is how a driver's phone reached 25 GB in a month, and why the
-         * radio never idled long enough to cool down.
-         *
-         * So: ack it, so the device drops it and the queue drains past it. Report it separately
-         * so a point we could not store is visible rather than silently discarded.
-         */
-        toPreserve.push({
-          driverId: driver._id,
-          clientId: p.clientId || null,
-          clientTripId: p.clientTripId || null,
-          reason: e.message,
-          raw: p,
-        });
-        if (p.clientId) {
-          acceptedClientIds.push(p.clientId);
-          rejectedClientIds.push({ clientId: p.clientId, reason: e.message });
-        }
-        continue;
-      }
-
+    for (let i = 0; i < rows.length; i += 1) {
+      const { p, doc } = rows[i];
+      const error = refused.get(i);
+      if (error && error.code !== 11000) { reject(p, error.message); continue; }
       if (p.clientId) acceptedClientIds.push(p.clientId);
+      // Already ingested (duplicate clientId): acked so the device can delete it, counted once.
+      if (error) continue;
+
       // Raw distance with GPS anomalies thrown out (utils/rawDistance.js): a step counts only when
       // the phone could have driven it — later in time, inside the gap limit, accurate enough, and
       // under the speed cap. The straight line between two fixes is not road otherwise.
-      addedDistance += stepMeters(last, { lat: p.lat, lon: p.lon, recordedAt, accuracy: doc.accuracy });
+      const { recordedAt } = doc;
+      addedDistance += stepMeters(last, { lat: doc.lat, lon: doc.lon, recordedAt, accuracy: doc.accuracy });
       // Clamped: a single multipath teleport from an old build must not brand the trip with a
       // 211 km/h "top speed" forever. New builds reject these device-side; this is the backstop.
       if (doc.speedKmh > maxSpeed && doc.speedKmh <= 250) maxSpeed = doc.speedKmh;
       addedCount += 1;
-      last = { lat: p.lat, lon: p.lon, speed: doc.speedKmh, heading: doc.heading, accuracy: doc.accuracy, recordedAt };
+      last = { lat: doc.lat, lon: doc.lon, speed: doc.speedKmh, heading: doc.heading, accuracy: doc.accuracy, recordedAt };
     }
 
     // Did the device signal the trip ended (speed hit 0) or timed out (20-min no-move)?
