@@ -44,6 +44,11 @@ export interface MapPrefs {
   basemap: Basemap;
   showAreas: boolean;
   showRoads: boolean;
+  /**
+   * The driver's own markers on the map. Display only: hidden markers stay saved, keep uploading,
+   * and are still seen by the office. A new drop switches them back on, so the driver sees it land.
+   */
+  showMarkers: boolean;
   historyDays: HistoryDays;
   /** While following, turn the map so the direction of travel points up the screen. */
   headingUp: boolean;
@@ -65,6 +70,7 @@ export const DEFAULT_PREFS: MapPrefs = {
   basemap: 'liberty',
   showAreas: true,
   showRoads: true,
+  showMarkers: true,
   historyDays: 30,
   headingUp: true,
   followMe: true,
@@ -122,6 +128,8 @@ function coerce(raw: unknown): MapPrefs {
     basemap,
     showAreas: typeof p.showAreas === 'boolean' ? p.showAreas : DEFAULT_PREFS.showAreas,
     showRoads: typeof p.showRoads === 'boolean' ? p.showRoads : DEFAULT_PREFS.showRoads,
+    // Absent in files saved before the setting existed: those drivers keep seeing their markers.
+    showMarkers: typeof p.showMarkers === 'boolean' ? p.showMarkers : DEFAULT_PREFS.showMarkers,
     headingUp: typeof p.headingUp === 'boolean' ? p.headingUp : DEFAULT_PREFS.headingUp,
     followMe: typeof p.followMe === 'boolean' ? p.followMe : DEFAULT_PREFS.followMe,
     hiddenFc: Array.isArray(p.hiddenFc)

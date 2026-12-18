@@ -161,6 +161,7 @@ export const MapNative = forwardRef<MapGLHandle, MapGLProps>(function MapNative(
     onCamera,
     onUserPan,
     markers = null,
+    showMarkers = true,
     onMarkerTap,
     trail = null,
     liveCovered = null,
@@ -519,6 +520,9 @@ export const MapNative = forwardRef<MapGLHandle, MapGLProps>(function MapNative(
               'circle-stroke-width': 2.5,
               'circle-stroke-color': '#ffffff',
             }}
+            // Hidden by visibility, like roads and areas: the data stays loaded, so switching back
+            // on is instant, and a hidden layer is not hit by taps.
+            layout={{ visibility: showMarkers ? 'visible' : 'none' }}
           />
         </GeoJSONSource>
 

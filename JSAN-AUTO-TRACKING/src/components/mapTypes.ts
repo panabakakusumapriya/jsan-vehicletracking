@@ -127,6 +127,8 @@ export interface MapGLProps {
   showHistory?: boolean;
   /** Driver-dropped markers. Re-derived only when `version` changes. */
   markers?: MapGLMarkers | null;
+  /** Marker layer visibility, applied live. Hidden markers cannot be tapped either. */
+  showMarkers?: boolean;
   /** Fires when a marker dot is tapped, with the marker's id. */
   onMarkerTap?: (id: string) => void;
   /** Live local breadcrumb for the current trip. */

@@ -1261,15 +1261,18 @@ export default function MapScreen() {
     };
     setMarkers((cur) => [...cur, dropped]);
     setLastDrop(dropped);
+    // Markers switched off in Layers: back on, or the pin just dropped would not appear and the
+    // drop would look like it failed.
+    if (!prefs.showMarkers) updatePrefs({ showMarkers: true });
     // Saved on the phone first, every time, and confirmed at once: the driver never waits on the
     // network. The outbox uploads in the background — a few seconds after the last drop (so a run of
     // drops goes up as one batch), every minute while anything is queued, and on returning to the
     // app. Waiting on the request here was the lag drivers felt on a weak signal.
     enqueueMarker(pending);
-    setMarkerNote(`Marker saved: ${cat.name}`);
+    setMarkerNote(`Marker saved: ${cat.name}${prefs.showMarkers ? '' : '. Markers are shown again.'}`);
     if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
     flushTimerRef.current = setTimeout(() => { flushTimerRef.current = null; flushMarkers(); }, 4000);
-  }, [user, flushMarkers]);
+  }, [user, flushMarkers, prefs.showMarkers, updatePrefs]);
 
   /**
    * Take one of the driver's own markers off the map — a pin dropped in the wrong place, or a flag
@@ -1527,6 +1530,11 @@ export default function MapScreen() {
     const hidden = prefs.hiddenFc.includes(fc) ? prefs.hiddenFc.filter((f) => f !== fc) : [...prefs.hiddenFc, fc];
     updatePrefs({ hiddenFc: [...new Set(hidden)].sort() });
   };
+  /** Markers on or off (Layers). Off also closes an open marker card: its dot is no longer drawn. */
+  const setShowMarkers = (on: boolean) => {
+    updatePrefs({ showMarkers: on });
+    if (!on) setTappedMarker(null);
+  };
 
   const controls = (
     <View style={[s.ctrlWrap, { top: insets.top + 10 }]} pointerEvents="box-none">
@@ -1625,6 +1633,18 @@ export default function MapScreen() {
                   </View>
                 </View>
               )}
+              {/* The driver's own markers. Hiding them only clears the map: they stay saved, keep
+                  uploading, and the office still sees them. */}
+              <TouchableOpacity
+                style={s.panelRow}
+                onPress={() => setShowMarkers(!prefs.showMarkers)}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: prefs.showMarkers }}
+                accessibilityLabel={`Markers, ${markers.length} on the map`}
+              >
+                <Text style={s.panelLabel}>Markers{markers.length > 0 ? ` (${markers.length})` : ''}</Text>
+                <Text style={[s.panelState, prefs.showMarkers && s.panelStateOn]}>{prefs.showMarkers ? 'ON' : 'OFF'}</Text>
+              </TouchableOpacity>
               <TouchableOpacity style={s.panelRow} onPress={() => setFollowMeOn(!prefs.followMe)}>
                 <Text style={s.panelLabel}>📍 Follow Me</Text>
                 <Text style={[s.panelState, prefs.followMe && s.panelStateOn]}>{prefs.followMe ? 'ON' : 'OFF'}</Text>
@@ -1795,6 +1815,14 @@ export default function MapScreen() {
         <View style={s.legendItem}>
           <Text style={[s.legendText, s.legendFcNote]}>
             Showing {fcClasses.filter((c) => !hiddenHere.includes(c.fc)).map((c) => `FC${c.fc}`).join(', ') || 'no class'} only
+          </Text>
+        </View>
+      )}
+      {/* Same for markers: hidden, not lost. */}
+      {!prefs.showMarkers && markers.length > 0 && (
+        <View style={s.legendItem}>
+          <Text style={[s.legendText, s.legendFcNote]}>
+            {markers.length} marker{markers.length === 1 ? '' : 's'} hidden
           </Text>
         </View>
       )}
@@ -1991,6 +2019,7 @@ export default function MapScreen() {
           history={historyLines}
           showHistory={prefs.historyDays > 0}
           markers={markersLayer}
+          showMarkers={prefs.showMarkers}
           onMarkerTap={onMarkerTap}
           onUserPan={onUserPan}
           trail={trail}
