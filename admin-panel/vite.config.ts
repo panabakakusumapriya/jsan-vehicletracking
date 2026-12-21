@@ -17,7 +17,7 @@ logger.error = (msg, options) => {
 // Local development uses the local API. Production is available only through an explicit
 // --mode prod or BACKEND_URL override, so startup timing cannot select an old deployed API.
 const LOCAL = 'http://localhost:4000';
-const RAILWAY = 'https://backend-jsan-vehicletracking-production.up.railway.app';
+const RAILWAY = 'https://jsan-vehicletracking-production-8c55b562.up.railway.app';
 
 async function pickBackend(mode: string): Promise<{ url: string; why: string }> {
   if (process.env.BACKEND_URL) return { url: process.env.BACKEND_URL, why: 'BACKEND_URL env var' };

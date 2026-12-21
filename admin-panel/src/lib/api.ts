@@ -4,7 +4,7 @@ import { EXPIRED_MESSAGE, noteSignedOut } from './session';
 //  - dev: '' => same-origin, vite proxies /api and /socket.io to the backend.
 //  - prod (Vercel etc.): no proxy exists, so call the deployed backend directly.
 //    Override with VITE_API_URL at build time if the backend URL changes.
-const DEFAULT_PROD_API = 'https://backend-jsan-vehicletracking-production.up.railway.app';
+const DEFAULT_PROD_API = 'https://jsan-vehicletracking-production-8c55b562.up.railway.app';
 
 /**
  * In DEV this is always '' — same-origin, so /api goes through the Vite proxy to whatever backend

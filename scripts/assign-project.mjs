@@ -3,7 +3,7 @@
  * Run: node scripts/assign-project.mjs
  */
 
-const API = 'https://backend-jsan-vehicletracking-production.up.railway.app';
+const API = 'https://jsan-vehicletracking-production-8c55b562.up.railway.app';
 const PROJECT = 'PRJ-025-HE-DRIVE-AUSGNZ';
 
 const TARGET_EMAILS = [
